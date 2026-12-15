@@ -82,6 +82,7 @@ public sealed class AudioService : IAudioService
     private bool _isMuted;
     private int _maxSimultaneousVoices = 8;
     private VoiceLimitPolicy _voiceLimitPolicy = VoiceLimitPolicy.StopOldest;
+    private bool _stopPreviousOnPlay;
     private OutputRoutingMode _routingMode = OutputRoutingMode.MainOnly;
     private string? _primaryDeviceId;
     private string? _secondaryDeviceId;
@@ -151,6 +152,17 @@ public sealed class AudioService : IAudioService
             lock (_sync)
             {
                 return _voiceLimitPolicy;
+            }
+        }
+    }
+
+    public bool StopPreviousOnPlay
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _stopPreviousOnPlay;
             }
         }
     }
@@ -323,8 +335,13 @@ public sealed class AudioService : IAudioService
         VoiceSampleProvider? secondaryLeg = null;
         try
         {
-            (primaryLeg, secondaryLeg) = await CreateVoiceLegsAsync(sound.Id, fullPath, wantPrimary, wantSecondary)
-                .ConfigureAwait(false);
+            (primaryLeg, secondaryLeg) = await CreateVoiceLegsAsync(
+                sound.Id,
+                fullPath,
+                sound.TrimStartSeconds,
+                sound.TrimEndSeconds,
+                wantPrimary,
+                wantSecondary).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -418,7 +435,17 @@ public sealed class AudioService : IAudioService
             }
 
             limitSnapshot = _maxSimultaneousVoices;
-            if (_activeVoices.Count >= _maxSimultaneousVoices)
+            if (_stopPreviousOnPlay)
+            {
+                while (_activeVoices.Count > 0)
+                {
+                    ActiveVoiceGroup prev = _activeVoices[0];
+                    _activeVoices.RemoveAt(0);
+                    prev.RequestStopAll();
+                    evictedGroups.Add(prev);
+                }
+            }
+            else if (_activeVoices.Count >= _maxSimultaneousVoices)
             {
                 if (_voiceLimitPolicy == VoiceLimitPolicy.RejectNew)
                 {
@@ -648,6 +675,14 @@ public sealed class AudioService : IAudioService
         }
     }
 
+    public void SetStopPreviousOnPlay(bool enabled)
+    {
+        lock (_sync)
+        {
+            _stopPreviousOnPlay = enabled;
+        }
+    }
+
     public AudioCacheStats GetCacheStats() =>
         new(_cache.EntryCount, _cache.TotalBytes, _cache.MaxTotalBytes);
 
@@ -673,6 +708,8 @@ public sealed class AudioService : IAudioService
     private Task<(VoiceSampleProvider? Primary, VoiceSampleProvider? Secondary)> CreateVoiceLegsAsync(
         string soundId,
         string fullPath,
+        double? trimStartSeconds,
+        double? trimEndSeconds,
         bool wantPrimary,
         bool wantSecondary)
     {
@@ -680,12 +717,20 @@ public sealed class AudioService : IAudioService
         if (_cache.TryGet(fullPath, fileInfo.LastWriteTimeUtc, fileInfo.Length, out CachedAudioBuffer? cached) &&
             cached is not null)
         {
-            VoiceSampleProvider? p = wantPrimary ? CreateCachedVoice(soundId, cached) : null;
-            VoiceSampleProvider? s = wantSecondary ? CreateCachedVoice(soundId, cached) : null;
+            VoiceSampleProvider? p = wantPrimary ? CreateCachedVoice(soundId, cached, trimStartSeconds, trimEndSeconds) : null;
+            VoiceSampleProvider? s = wantSecondary ? CreateCachedVoice(soundId, cached, trimStartSeconds, trimEndSeconds) : null;
             return Task.FromResult((p, s));
         }
 
-        return Task.Run(() => DecodeOrStreamVoices(soundId, fullPath, fileInfo.LastWriteTimeUtc, fileInfo.Length, wantPrimary, wantSecondary));
+        return Task.Run(() => DecodeOrStreamVoices(
+            soundId,
+            fullPath,
+            fileInfo.LastWriteTimeUtc,
+            fileInfo.Length,
+            trimStartSeconds,
+            trimEndSeconds,
+            wantPrimary,
+            wantSecondary));
     }
 
     private (VoiceSampleProvider? Primary, VoiceSampleProvider? Secondary) DecodeOrStreamVoices(
@@ -693,21 +738,31 @@ public sealed class AudioService : IAudioService
         string fullPath,
         DateTime lastWriteUtc,
         long fileLength,
+        double? trimStartSeconds,
+        double? trimEndSeconds,
         bool wantPrimary,
         bool wantSecondary)
     {
         WaveStream stream = CreateDecoderStream(fullPath);
         try
         {
-            ISampleProvider normalized = AudioSampleHelpers.NormalizeToMixerFormat(stream.ToSampleProvider(), MixerFormat);
             long maxSamplesForCache = _cache.MaxEntryBytes / sizeof(float);
-
             double estimatedSamples = stream.TotalTime.TotalSeconds * MixerFormat.SampleRate * MixerFormat.Channels;
             if (estimatedSamples > maxSamplesForCache)
             {
-                return CreateStreamingVoiceLegs(soundId, fullPath, stream, normalized, wantPrimary, wantSecondary);
+                ISampleProvider prepared = PrepareStreamingSource(stream, trimStartSeconds, trimEndSeconds);
+                return CreateStreamingVoiceLegs(
+                    soundId,
+                    fullPath,
+                    stream,
+                    prepared,
+                    trimStartSeconds,
+                    trimEndSeconds,
+                    wantPrimary,
+                    wantSecondary);
             }
 
+            ISampleProvider normalized = AudioSampleHelpers.NormalizeToMixerFormat(stream.ToSampleProvider(), MixerFormat);
             var decoded = new List<float>((int)Math.Min(Math.Max(estimatedSamples, 4096), maxSamplesForCache));
             float[] scratch = new float[8192];
             bool exceededCacheLimit = false;
@@ -738,10 +793,16 @@ public sealed class AudioService : IAudioService
                 WaveStream freshStream = CreateDecoderStream(fullPath);
                 try
                 {
-                    ISampleProvider freshNormalized = AudioSampleHelpers.NormalizeToMixerFormat(
-                        freshStream.ToSampleProvider(),
-                        MixerFormat);
-                    return CreateStreamingVoiceLegs(soundId, fullPath, freshStream, freshNormalized, wantPrimary, wantSecondary);
+                    ISampleProvider freshPrepared = PrepareStreamingSource(freshStream, trimStartSeconds, trimEndSeconds);
+                    return CreateStreamingVoiceLegs(
+                        soundId,
+                        fullPath,
+                        freshStream,
+                        freshPrepared,
+                        trimStartSeconds,
+                        trimEndSeconds,
+                        wantPrimary,
+                        wantSecondary);
                 }
                 catch
                 {
@@ -761,8 +822,8 @@ public sealed class AudioService : IAudioService
                 duration);
 
             _cache.TryAdd(fullPath, buffer);
-            VoiceSampleProvider? p = wantPrimary ? CreateCachedVoice(soundId, buffer) : null;
-            VoiceSampleProvider? s = wantSecondary ? CreateCachedVoice(soundId, buffer) : null;
+            VoiceSampleProvider? p = wantPrimary ? CreateCachedVoice(soundId, buffer, trimStartSeconds, trimEndSeconds) : null;
+            VoiceSampleProvider? s = wantSecondary ? CreateCachedVoice(soundId, buffer, trimStartSeconds, trimEndSeconds) : null;
             return (p, s);
         }
         catch
@@ -772,11 +833,13 @@ public sealed class AudioService : IAudioService
         }
     }
 
-    private static (VoiceSampleProvider? Primary, VoiceSampleProvider? Secondary) CreateStreamingVoiceLegs(
+    private (VoiceSampleProvider? Primary, VoiceSampleProvider? Secondary) CreateStreamingVoiceLegs(
         string soundId,
         string fullPath,
         WaveStream firstStream,
-        ISampleProvider firstNormalized,
+        ISampleProvider firstPrepared,
+        double? trimStartSeconds,
+        double? trimEndSeconds,
         bool wantPrimary,
         bool wantSecondary)
     {
@@ -788,7 +851,7 @@ public sealed class AudioService : IAudioService
             if (wantPrimary)
             {
                 var session = new PlaybackSession(soundId, isCachedPlayback: false, ownedResource: firstStream);
-                primary = new VoiceSampleProvider(firstNormalized, session, 1.0f);
+                primary = new VoiceSampleProvider(firstPrepared, session, 1.0f);
             }
 
             if (wantSecondary)
@@ -796,18 +859,16 @@ public sealed class AudioService : IAudioService
                 if (!wantPrimary)
                 {
                     var session = new PlaybackSession(soundId, isCachedPlayback: false, ownedResource: firstStream);
-                    secondary = new VoiceSampleProvider(firstNormalized, session, 1.0f);
+                    secondary = new VoiceSampleProvider(firstPrepared, session, 1.0f);
                 }
                 else
                 {
                     WaveStream secondStream = CreateDecoderStream(fullPath);
                     try
                     {
-                        ISampleProvider secondNormalized = AudioSampleHelpers.NormalizeToMixerFormat(
-                            secondStream.ToSampleProvider(),
-                            MixerFormat);
+                        ISampleProvider secondPrepared = PrepareStreamingSource(secondStream, trimStartSeconds, trimEndSeconds);
                         var session = new PlaybackSession(soundId, isCachedPlayback: false, ownedResource: secondStream);
-                        secondary = new VoiceSampleProvider(secondNormalized, session, 1.0f);
+                        secondary = new VoiceSampleProvider(secondPrepared, session, 1.0f);
                     }
                     catch
                     {
@@ -827,10 +888,118 @@ public sealed class AudioService : IAudioService
         }
     }
 
-    private static VoiceSampleProvider CreateCachedVoice(string soundId, CachedAudioBuffer buffer)
+    private ISampleProvider PrepareStreamingSource(
+        WaveStream stream,
+        double? trimStartSeconds,
+        double? trimEndSeconds)
+    {
+        double start = Math.Max(0.0, trimStartSeconds ?? 0.0);
+        if (start > 0.001)
+        {
+            try
+            {
+                double maxSeek = Math.Max(0.0, stream.TotalTime.TotalSeconds - 0.02);
+                stream.CurrentTime = TimeSpan.FromSeconds(Math.Min(start, maxSeek));
+            }
+            catch (Exception ex)
+            {
+                _logging.Warning($"Audio stream seek to {start:F2}s failed cleanly: {ex.Message}");
+            }
+        }
+
+        ISampleProvider normalized = AudioSampleHelpers.NormalizeToMixerFormat(
+            stream.ToSampleProvider(),
+            MixerFormat);
+
+        if (trimEndSeconds is not null)
+        {
+            double takeSeconds = Math.Max(0.05, trimEndSeconds.Value - start);
+            normalized = new TrimmedSampleProvider(normalized, takeSeconds);
+        }
+
+        return normalized;
+    }
+
+    private static VoiceSampleProvider CreateCachedVoice(
+        string soundId,
+        CachedAudioBuffer buffer,
+        double? trimStartSeconds,
+        double? trimEndSeconds)
     {
         var session = new PlaybackSession(soundId, isCachedPlayback: true);
-        return new VoiceSampleProvider(new CachedSampleProvider(buffer), session, 1.0f);
+        return new VoiceSampleProvider(
+            new CachedSampleProvider(buffer, trimStartSeconds, trimEndSeconds),
+            session,
+            1.0f);
+    }
+
+    public Task<AudioWaveformPreview?> ExtractWaveformAsync(string filePath, int barCount = 72)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return Task.FromResult<AudioWaveformPreview?>(null);
+        }
+
+        int clampedBars = Math.Clamp(barCount, 12, 240);
+        return Task.Run<AudioWaveformPreview?>(() =>
+        {
+            try
+            {
+                string fullPath = Path.GetFullPath(filePath);
+                if (!File.Exists(fullPath) || !SupportedExtensionSet.Contains(Path.GetExtension(fullPath)))
+                {
+                    return null;
+                }
+
+                using WaveStream stream = CreateDecoderStream(fullPath);
+                TimeSpan duration = stream.TotalTime;
+                ISampleProvider provider = stream.ToSampleProvider();
+                int channels = Math.Max(1, provider.WaveFormat.Channels);
+                int sampleRate = Math.Max(1, provider.WaveFormat.SampleRate);
+                long estimatedSamples = Math.Max(clampedBars, (long)Math.Ceiling(duration.TotalSeconds * sampleRate * channels));
+
+                double[] rawPeaks = new double[clampedBars];
+                float[] scratch = new float[4096];
+                long sampleIndex = 0;
+
+                while (true)
+                {
+                    int read = provider.Read(scratch, 0, scratch.Length);
+                    if (read <= 0)
+                    {
+                        break;
+                    }
+
+                    for (int i = 0; i < read; i++)
+                    {
+                        int bucket = (int)Math.Min(clampedBars - 1, (sampleIndex * clampedBars) / estimatedSamples);
+                        double abs = Math.Abs(scratch[i]);
+                        if (abs > rawPeaks[bucket])
+                        {
+                            rawPeaks[bucket] = abs;
+                        }
+
+                        sampleIndex++;
+                    }
+                }
+
+                double maxPeak = rawPeaks.Length > 0 ? rawPeaks.Max() : 0.0;
+                double[] normalized = new double[clampedBars];
+                for (int i = 0; i < clampedBars; i++)
+                {
+                    normalized[i] = maxPeak > 0.0001
+                        ? Math.Clamp(0.08 + 0.92 * (rawPeaks[i] / maxPeak), 0.08, 1.0)
+                        : 0.25;
+                }
+
+                return new AudioWaveformPreview(duration, normalized);
+            }
+            catch (Exception ex)
+            {
+                _logging.Warning($"Failed to extract waveform preview for '{filePath}': {ex.Message}");
+                return null;
+            }
+        });
     }
 
     private static WaveStream CreateDecoderStream(string filePath)

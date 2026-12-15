@@ -10,11 +10,11 @@ none
 false
 TRACE;DEBUG;NET;NET10_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NET9_0_OR_GREATER;NET10_0_OR_GREATER;NETCOREAPP1_0_OR_GREATER;NETCOREAPP1_1_OR_GREATER;NETCOREAPP2_0_OR_GREATER;NETCOREAPP2_1_OR_GREATER;NETCOREAPP2_2_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER;WINDOWS7_0_OR_GREATER
 C:\laragon\www\Sunboard\Sunboard\App.xaml
-7-462050836
+8-531513304
 
-511405520394
+54-1628018433
 223-849844211
-MainWindow.xaml;Resources\Styles\Colors.xaml;Resources\Styles\Controls.xaml;Resources\Styles\Typography.xaml;Views\Controls\SoundInspectorPanel.xaml;Views\Controls\SoundTile.xaml;Views\ShortcutCaptureWindow.xaml;
+MainWindow.xaml;Resources\Styles\Colors.xaml;Resources\Styles\Controls.xaml;Resources\Styles\Typography.xaml;Views\AudioTrimWindow.xaml;Views\Controls\SoundInspectorPanel.xaml;Views\Controls\SoundTile.xaml;Views\ShortcutCaptureWindow.xaml;
 
 False
 

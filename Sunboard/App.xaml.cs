@@ -52,6 +52,7 @@ public partial class App : Application
         }
 
         var captureDialogService = new ShortcutCaptureDialogService(shortcutService, _keyboardHookService);
+        var trimDialogService = new AudioTrimDialogService(_audioService);
         var startupService = new StartupService(_loggingService);
         _trayService = new TrayService(_loggingService);
         _trayService.Initialize();
@@ -65,6 +66,7 @@ public partial class App : Application
             shortcutService,
             _keyboardHookService,
             captureDialogService,
+            trimDialogService,
             startupService,
             _trayService,
             _loggingService);

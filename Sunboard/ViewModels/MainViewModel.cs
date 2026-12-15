@@ -72,6 +72,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private readonly IShortcutService _shortcutService;
     private readonly IKeyboardHookService _hookService;
     private readonly IShortcutCaptureDialogService _captureDialogService;
+    private readonly IAudioTrimDialogService _trimDialogService;
     private readonly IStartupService _startupService;
     private readonly ITrayService _trayService;
     private readonly ILoggingService _logging;
@@ -85,6 +86,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private bool _isMuted;
     private int _maxSimultaneousVoices;
     private VoiceLimitPolicy _voiceLimitPolicy;
+    private bool _stopPreviousOnPlay;
     private OutputRoutingMode _outputRoutingMode;
     private string _selectedPrimaryKey = AudioDeviceInfo.DefaultSentinelId;
     private string _selectedSecondaryKey = AudioDeviceInfo.NoneSentinelId;
@@ -119,6 +121,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         IShortcutService shortcutService,
         IKeyboardHookService hookService,
         IShortcutCaptureDialogService captureDialogService,
+        IAudioTrimDialogService trimDialogService,
         IStartupService startupService,
         ITrayService trayService,
         ILoggingService logging)
@@ -131,6 +134,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _shortcutService = shortcutService ?? throw new ArgumentNullException(nameof(shortcutService));
         _hookService = hookService ?? throw new ArgumentNullException(nameof(hookService));
         _captureDialogService = captureDialogService ?? throw new ArgumentNullException(nameof(captureDialogService));
+        _trimDialogService = trimDialogService ?? throw new ArgumentNullException(nameof(trimDialogService));
         _startupService = startupService ?? throw new ArgumentNullException(nameof(startupService));
         _trayService = trayService ?? throw new ArgumentNullException(nameof(trayService));
         _logging = logging ?? throw new ArgumentNullException(nameof(logging));
@@ -139,6 +143,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _isMuted = _libraryService.CurrentSettings.IsMuted;
         _maxSimultaneousVoices = Math.Clamp(_libraryService.CurrentSettings.MaxSimultaneousVoices, 1, 32);
         _voiceLimitPolicy = _libraryService.CurrentSettings.VoiceLimitPolicy;
+        _stopPreviousOnPlay = _libraryService.CurrentSettings.StopPreviousOnPlay;
         _outputRoutingMode = _libraryService.CurrentSettings.OutputRoutingMode;
         _selectedPrimaryKey = string.IsNullOrWhiteSpace(_libraryService.CurrentSettings.SelectedPrimaryDeviceId)
             ? AudioDeviceInfo.DefaultSentinelId
@@ -165,6 +170,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _audioService.SetMasterVolume(_masterVolume);
         _audioService.SetMuted(_isMuted);
         _audioService.ConfigurePlaybackLimits(_maxSimultaneousVoices, _voiceLimitPolicy);
+        _audioService.SetStopPreviousOnPlay(_stopPreviousOnPlay);
         _audioService.PlaybackStateChanged += OnPlaybackStateChanged;
         _audioService.AudioErrorOccurred += OnAudioErrorOccurred;
         _audioService.OutputStatusChanged += OnAudioOutputStatusChanged;
@@ -200,6 +206,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         OpenSettingsFolderCommand = new RelayCommand(OpenSettingsFolder);
         ClearSearchCommand = new RelayCommand(() => SearchQuery = string.Empty, () => !string.IsNullOrEmpty(SearchQuery));
         TogglePauseShortcutsCommand = new RelayCommand(TogglePauseShortcuts, () => GlobalShortcutsEnabled);
+        ToggleStopPreviousOnPlayCommand = new RelayCommand(() => StopPreviousOnPlay = !StopPreviousOnPlay);
         ResetDefaultShortcutsCommand = new RelayCommand(ResetDefaultShortcuts);
         ClearAudioCacheCommand = new RelayCommand(ClearAudioCache);
         RefreshAudioDevicesCommand = new RelayCommand(() => RefreshAudioDevices(showFeedbackBanner: true));
@@ -626,6 +633,32 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    public bool StopPreviousOnPlay
+    {
+        get => _stopPreviousOnPlay;
+        set
+        {
+            if (!SetProperty(ref _stopPreviousOnPlay, value))
+            {
+                return;
+            }
+
+            _audioService.SetStopPreviousOnPlay(value);
+            _libraryService.UpdateStopPreviousOnPlay(value);
+            OnPropertyChanged(nameof(IsOverlapLimitEditable));
+            OnPropertyChanged(nameof(StopPreviousToggleText));
+            OnPropertyChanged(nameof(StopPreviousTooltip));
+        }
+    }
+
+    public bool IsOverlapLimitEditable => !StopPreviousOnPlay;
+
+    public string StopPreviousToggleText => StopPreviousOnPlay ? "Single Sound" : "Overlap Sounds";
+
+    public string StopPreviousTooltip => StopPreviousOnPlay
+        ? "Mode Single Sound aktif: memutar sound baru otomatis menghentikan sound sebelumnya (klik untuk ganti ke Overlap)"
+        : "Mode Overlap aktif: beberapa sound dapat berbunyi bersamaan (klik untuk ganti ke Single Sound)";
+
     public string AudioCacheSummaryText
     {
         get
@@ -931,6 +964,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public ICommand OpenSettingsFolderCommand { get; }
     public ICommand ClearSearchCommand { get; }
     public ICommand TogglePauseShortcutsCommand { get; }
+    public ICommand ToggleStopPreviousOnPlayCommand { get; }
     public ICommand ResetDefaultShortcutsCommand { get; }
     public ICommand ClearAudioCacheCommand { get; }
     public ICommand RefreshAudioDevicesCommand { get; }
@@ -965,17 +999,41 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         {
             SoundImportResult result = await _libraryService.ImportFilesAsync(selectedFiles);
 
+            SoundTileViewModel? lastAddedTile = null;
             foreach (SoundItem added in result.AddedSounds)
             {
                 SoundTileViewModel tile = CreateTileViewModel(added);
                 Sounds.Add(tile);
                 _audioService.SetSoundVolume(added.Id, added.Volume);
-                SelectedSound ??= tile;
+                lastAddedTile = tile;
+            }
+
+            if (lastAddedTile is not null)
+            {
+                SelectedSound = lastAddedTile;
             }
 
             FilteredSounds.Refresh();
             UpdateCounts();
             RefreshShortcutViews();
+
+            if (result.AddedSounds.Count == 1 && lastAddedTile is not null &&
+                (lastAddedTile.Model.DurationSeconds ?? 0) > 0.5)
+            {
+                AudioTrimDialogResult trimResult = _trimDialogService.ShowTrimDialog(lastAddedTile.Model, isNewImport: true);
+                if (trimResult.Confirmed &&
+                    _libraryService.UpdateSoundTrimRange(
+                        lastAddedTile.Id,
+                        trimResult.TrimStartSeconds,
+                        trimResult.TrimEndSeconds,
+                        trimResult.TotalDurationSeconds))
+                {
+                    lastAddedTile.SyncTrimRange(
+                        lastAddedTile.Model.TrimStartSeconds,
+                        lastAddedTile.Model.TrimEndSeconds,
+                        lastAddedTile.Model.DurationSeconds);
+                }
+            }
 
             BuildImportBanner(result);
         }
@@ -1098,6 +1156,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         _audioService.InvalidateCacheForPath(oldPath);
         tile.FilePath = result.UpdatedSound!.FilePath;
+        tile.SyncTrimRange(
+            result.UpdatedSound.TrimStartSeconds,
+            result.UpdatedSound.TrimEndSeconds,
+            result.UpdatedSound.DurationSeconds);
         OnPropertyChanged(nameof(AudioCacheSummaryText));
         ShowBanner($"'{tile.Name}' berhasil di-relink ke '{tile.FileName}'.", BannerSeverity.Info);
     }
@@ -1475,7 +1537,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             OnTileRenamed,
             OnTileAppearanceChanged,
             OnTileCategoryChanged,
-            CopyTileToLibrary);
+            CopyTileToLibrary,
+            EditTileTrimRange,
+            ResetTileTrimRange);
 
     private void SelectTile(SoundTileViewModel tile)
     {
@@ -1515,6 +1579,49 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         tile.FilePath = result.UpdatedSound!.FilePath;
         ShowBanner($"'{tile.Name}' disalin ke folder Library Sunboard (file sumber tetap utuh).", BannerSeverity.Info);
+    }
+
+    private void EditTileTrimRange(SoundTileViewModel tile)
+    {
+        tile.RefreshFileStatus();
+        if (tile.IsFileMissing)
+        {
+            ShowBanner($"File '{tile.FileName}' tidak ditemukan.", BannerSeverity.Warning);
+            return;
+        }
+
+        AudioTrimDialogResult outcome = _trimDialogService.ShowTrimDialog(tile.Model, isNewImport: false);
+        if (!outcome.Confirmed)
+        {
+            return;
+        }
+
+        if (_libraryService.UpdateSoundTrimRange(
+                tile.Id,
+                outcome.TrimStartSeconds,
+                outcome.TrimEndSeconds,
+                outcome.TotalDurationSeconds))
+        {
+            tile.SyncTrimRange(
+                tile.Model.TrimStartSeconds,
+                tile.Model.TrimEndSeconds,
+                tile.Model.DurationSeconds);
+
+            ShowBanner(
+                tile.HasTrimRange
+                    ? $"Rentang '{tile.Name}' disimpan: {tile.TrimRangeSummaryText}."
+                    : $"Rentang '{tile.Name}' dikembalikan ke Full Audio.",
+                BannerSeverity.Info);
+        }
+    }
+
+    private void ResetTileTrimRange(SoundTileViewModel tile)
+    {
+        if (_libraryService.UpdateSoundTrimRange(tile.Id, null, null))
+        {
+            tile.SyncTrimRange(null, null);
+            ShowBanner($"Rentang '{tile.Name}' direset ke Full Audio.", BannerSeverity.Info);
+        }
     }
 
     private void SelectCategoryFilter(string? categoryId)

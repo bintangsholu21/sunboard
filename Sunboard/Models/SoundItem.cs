@@ -13,6 +13,8 @@ public sealed class SoundItem
     public string TileColor { get; set; } = "#F59E0B";
     public string Icon { get; set; } = "📢";
     public double? DurationSeconds { get; set; }
+    public double? TrimStartSeconds { get; set; }
+    public double? TrimEndSeconds { get; set; }
     public float Volume { get; set; } = 1.0f;
     public bool IsEnabled { get; set; } = true;
     public DateTimeOffset DateAdded { get; set; } = DateTimeOffset.UtcNow;

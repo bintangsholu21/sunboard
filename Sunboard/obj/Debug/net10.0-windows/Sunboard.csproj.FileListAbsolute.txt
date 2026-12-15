@@ -41,3 +41,5 @@ C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\ShortcutCapture
 C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\ShortcutCaptureWindow.g.cs
 C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\Controls\SoundInspectorPanel.baml
 C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\Controls\SoundInspectorPanel.g.cs
+C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\AudioTrimWindow.baml
+C:\laragon\www\Sunboard\Sunboard\obj\Debug\net10.0-windows\Views\AudioTrimWindow.g.cs

@@ -38,13 +38,14 @@ Independent **Main** and **Secondary** WASAPI playback selectors, voice concurre
 
 ### 🎛️ Solar Stream Deck UI & Live Inspector
 - **4×3 Paginated Deck (`UniformGrid`):** Color-coded pads with custom gradient backdrops, accent icons, format/duration badges, shortcut pills, and an animated 13-bar waveform equalizer rendered strictly while a pad is playing.
-- **Dedicated Inspector Panel:** Edit sound name, assign category (`Effects`, `Memes`, `Alerts`, or custom), capture a custom shortcut, fine-tune per-sound volume (`0%–100%`), pick pad color & icon, toggle Main/Secondary outputs, relink missing files, copy into the managed library folder, or test playback instantly.
+- **Dedicated Inspector Panel:** Edit sound name, assign category (`Effects`, `Memes`, `Alerts`, or custom), capture a custom shortcut, fine-tune per-sound volume (`0%–100%`), open **Clip Range / Trim** (`Trim...`), pick pad color & icon, toggle Main/Secondary outputs, relink missing files, copy into the managed library folder, or test playback instantly.
+- **Non-Destructive Audio Clip / Trim Range:** Set custom **Start** and **End** seconds (or apply quick `3s` / `5s` / `10s` limits) via an interactive waveform preview modal—automatically offered when importing a single new file and editable anytime via Inspector or right-click menu, without modifying the original audio file.
 - **Modern Frameless Dark Chrome:** Integrated custom dark title bar with live shortcut status pill, Fluent-style glowing sidebar navbar, and slim dark scrollbars.
 
 ### 🔊 Hardened Multi-Sound WASAPI Audio Engine
 - **True Overlapping Playback:** Persistent `MixingSampleProvider` (44.1 kHz IEEE Float Stereo) automatically normalizes mono/multi-channel tracks and resamples sample rates (`WdlResamplingSampleProvider`).
 - **Bounded 48 MB LRU Cache:** Decoded PCM audio is cached in memory up to `48 MB` for instant zero-decode re-triggers, while large files (`> 8 MB`) stream directly from disk to keep RAM low.
-- **Voice Limit & Idle Release:** Configurable **Max Simultaneous Voices** (`1–32`, default `8`) with `StopOldest` or `RejectNew` overflow policies, global **Stop All**, **Mute/Unmute**, and automatic audio endpoint release (~3 seconds after playback stops).
+- **Single Sound vs. Overlap Mode:** Enabled **Single Sound Mode** by default so triggering a second pad immediately stops the previous sound cleanly (with a one-click toolbar toggle to switch back to **Overlap Sounds** anytime), plus configurable **Max Simultaneous Voices** (`1–32`) and `StopOldest` / `RejectNew` overflow policies.
 
 ### 🎧 Dual Audio Output & Virtual Cable Routing
 - **Live WASAPI Enumeration:** Detects active playback endpoints via `MMDeviceEnumerator` and live plug/unplug events (`IMMNotificationClient`) **without ever changing your Windows Default Audio Device**.
@@ -117,7 +118,7 @@ Prerequisites: **.NET 10 SDK** on Windows 10/11 (`x64`).
 dotnet restore .\Sunboard.slnx
 dotnet build .\Sunboard.slnx -c Release --no-restore
 
-# 2. Run all 39 automated unit tests
+# 2. Run all 46 automated unit tests
 dotnet test .\Sunboard.slnx -c Release --no-build --logger "console;verbosity=normal"
 
 # 3. Launch during development
@@ -164,7 +165,7 @@ Measured directly on the published self-contained single-file `Sunboard.exe` (`n
 
 | Metric | Measured Result |
 |---|---|
-| **Published Single-File Size** | `173,943,167` bytes (`165.89 MB`) |
+| **Published Single-File Size** | `173,971,839` bytes (`165.91 MB`) |
 | **Minimized in System Tray (`--minimized`, `t=10s`)** | Working Set `125.81 MB` · Private Memory `59.52 MB` |
 | **Visible Window Startup (`MainWindowHandle` ready)** | `4,686 ms` |
 | **Visible Window Idle Steady-State (`t=10s → t=15s`)** | Working Set `163.76 MB` · Private Memory `87.17 MB` · Idle CPU delta `0 ms` (`~0%`) |

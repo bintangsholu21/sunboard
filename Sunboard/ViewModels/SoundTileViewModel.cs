@@ -25,6 +25,8 @@ public sealed class SoundTileViewModel : ViewModelBase
     private readonly Action<SoundTileViewModel, string, string> _appearanceChangedAction;
     private readonly Action<SoundTileViewModel, string?> _categoryChangedAction;
     private readonly Action<SoundTileViewModel> _copyToLibraryAction;
+    private readonly Action<SoundTileViewModel>? _editTrimAction;
+    private readonly Action<SoundTileViewModel>? _resetTrimAction;
 
     private string _name;
     private string _filePath;
@@ -53,7 +55,9 @@ public sealed class SoundTileViewModel : ViewModelBase
         Action<SoundTileViewModel, string> renameAction,
         Action<SoundTileViewModel, string, string> appearanceChangedAction,
         Action<SoundTileViewModel, string?> categoryChangedAction,
-        Action<SoundTileViewModel> copyToLibraryAction)
+        Action<SoundTileViewModel> copyToLibraryAction,
+        Action<SoundTileViewModel>? editTrimAction = null,
+        Action<SoundTileViewModel>? resetTrimAction = null)
     {
         Model = model ?? throw new ArgumentNullException(nameof(model));
         _playAction = playAction ?? throw new ArgumentNullException(nameof(playAction));
@@ -69,6 +73,8 @@ public sealed class SoundTileViewModel : ViewModelBase
         _appearanceChangedAction = appearanceChangedAction ?? throw new ArgumentNullException(nameof(appearanceChangedAction));
         _categoryChangedAction = categoryChangedAction ?? throw new ArgumentNullException(nameof(categoryChangedAction));
         _copyToLibraryAction = copyToLibraryAction ?? throw new ArgumentNullException(nameof(copyToLibraryAction));
+        _editTrimAction = editTrimAction;
+        _resetTrimAction = resetTrimAction;
 
         _name = model.Name;
         _filePath = model.FilePath;
@@ -93,6 +99,8 @@ public sealed class SoundTileViewModel : ViewModelBase
         ClearShortcutCommand = new RelayCommand(() => _clearShortcutAction(this), () => HasCustomShortcut);
         SelectCommand = new RelayCommand(() => _selectAction(this));
         CopyToLibraryCommand = new RelayCommand(() => _copyToLibraryAction(this));
+        EditTrimRangeCommand = new RelayCommand(() => _editTrimAction?.Invoke(this), () => !IsFileMissing && _editTrimAction is not null);
+        ResetTrimRangeCommand = new RelayCommand(() => _resetTrimAction?.Invoke(this), () => HasTrimRange && _resetTrimAction is not null);
 
         SetColorCommand = new RelayCommand<string>(color =>
         {
@@ -161,6 +169,28 @@ public sealed class SoundTileViewModel : ViewModelBase
         }
     }
 
+    public double? TrimStartSeconds => Model.TrimStartSeconds;
+    public double? TrimEndSeconds => Model.TrimEndSeconds;
+    public bool HasTrimRange => Model.TrimStartSeconds is > 0 || Model.TrimEndSeconds is > 0;
+
+    public string TrimRangeSummaryText
+    {
+        get
+        {
+            if (!HasTrimRange)
+            {
+                return Model.DurationSeconds is > 0
+                    ? $"Full ({FormatDuration(Model.DurationSeconds.Value)})"
+                    : "Full Audio";
+            }
+
+            double start = Math.Max(0.0, Model.TrimStartSeconds ?? 0.0);
+            double end = Model.TrimEndSeconds ?? Model.DurationSeconds ?? start;
+            double clip = Math.Max(0.1, end - start);
+            return $"{start:F1}s – {end:F1}s ({clip:F1}s)";
+        }
+    }
+
     public string DurationOrFormatText
     {
         get
@@ -170,16 +200,29 @@ public sealed class SoundTileViewModel : ViewModelBase
                 return "Missing";
             }
 
+            if (HasTrimRange)
+            {
+                double start = Math.Max(0.0, Model.TrimStartSeconds ?? 0.0);
+                double end = Model.TrimEndSeconds ?? Model.DurationSeconds ?? start;
+                double clip = Math.Max(0.1, end - start);
+                return $"✂ {FormatDuration(clip)}";
+            }
+
             if (Model.DurationSeconds is > 0)
             {
-                var ts = TimeSpan.FromSeconds(Model.DurationSeconds.Value);
-                return ts.TotalHours >= 1
-                    ? ts.ToString(@"hh\:mm\:ss")
-                    : ts.ToString(@"mm\:ss");
+                return FormatDuration(Model.DurationSeconds.Value);
             }
 
             return FormatBadge;
         }
+    }
+
+    private static string FormatDuration(double seconds)
+    {
+        var ts = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return ts.TotalHours >= 1
+            ? ts.ToString(@"hh\:mm\:ss")
+            : ts.ToString(@"mm\:ss");
     }
 
     public string TileColor
@@ -258,6 +301,7 @@ public sealed class SoundTileViewModel : ViewModelBase
                 OnPropertyChanged(nameof(StatusLabel));
                 OnPropertyChanged(nameof(LibraryStatusText));
                 OnPropertyChanged(nameof(DurationOrFormatText));
+                ((RelayCommand)EditTrimRangeCommand).RaiseCanExecuteChanged();
             }
         }
     }
@@ -343,12 +387,31 @@ public sealed class SoundTileViewModel : ViewModelBase
     public ICommand ClearShortcutCommand { get; }
     public ICommand SelectCommand { get; }
     public ICommand CopyToLibraryCommand { get; }
+    public ICommand EditTrimRangeCommand { get; }
+    public ICommand ResetTrimRangeCommand { get; }
     public ICommand SetColorCommand { get; }
     public ICommand SetIconCommand { get; }
 
     public void RefreshFileStatus()
     {
         IsFileMissing = string.IsNullOrWhiteSpace(FilePath) || !File.Exists(FilePath);
+    }
+
+    public void SyncTrimRange(double? trimStartSeconds, double? trimEndSeconds, double? totalDurationSeconds = null)
+    {
+        if (totalDurationSeconds is > 0)
+        {
+            Model.DurationSeconds = totalDurationSeconds.Value;
+        }
+
+        Model.TrimStartSeconds = trimStartSeconds;
+        Model.TrimEndSeconds = trimEndSeconds;
+        OnPropertyChanged(nameof(TrimStartSeconds));
+        OnPropertyChanged(nameof(TrimEndSeconds));
+        OnPropertyChanged(nameof(HasTrimRange));
+        OnPropertyChanged(nameof(TrimRangeSummaryText));
+        OnPropertyChanged(nameof(DurationOrFormatText));
+        ((RelayCommand)ResetTrimRangeCommand).RaiseCanExecuteChanged();
     }
 
     public void UpdateShortcutDisplay(string? displayText, bool isCustom)

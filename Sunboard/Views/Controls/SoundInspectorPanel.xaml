@@ -231,6 +231,48 @@
                             Value="{Binding SelectedSound.Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             Margin="0,0,0,12" />
 
+                    <!-- Audio Clip / Trim Range -->
+                    <TextBlock Text="Clip Range (Start – End)"
+                               Style="{StaticResource CaptionTextStyle}"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,0,0,5" />
+                    <Border Background="{StaticResource BgControlBrush}"
+                            BorderBrush="{StaticResource BorderDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8,6"
+                            Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SelectedSound.TrimRangeSummaryText}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button Content="×"
+                                        Command="{Binding SelectedSound.ResetTrimRangeCommand}"
+                                        Visibility="{Binding SelectedSound.HasTrimRange, Converter={StaticResource BoolToVisibility}}"
+                                        Style="{StaticResource GhostIconButtonStyle}"
+                                        Padding="4,0"
+                                        Margin="4,0,0,0"
+                                        FontSize="12"
+                                        ToolTip="Reset to full audio" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="Trim..."
+                                    Command="{Binding SelectedSound.EditTrimRangeCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="8,3"
+                                    FontSize="11.5" />
+                        </Grid>
+                    </Border>
+
                     <!-- Accent Color Swatches -->
                     <TextBlock Text="Pad Accent Color"
                                Style="{StaticResource CaptionTextStyle}"

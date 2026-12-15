@@ -29,6 +29,7 @@ public interface ISoundLibraryService
     bool UpdateSoundAppearance(string soundId, string? tileColor, string? icon);
     bool UpdateSoundCategory(string soundId, string? categoryId);
     bool UpdateSoundVolume(string soundId, float volume, bool saveImmediately = true);
+    bool UpdateSoundTrimRange(string soundId, double? trimStartSeconds, double? trimEndSeconds, double? durationSeconds = null);
     SoundUpdateResult RelinkSound(string soundId, string newFilePath);
     SoundUpdateResult CopySoundToLibrary(string soundId);
 
@@ -37,6 +38,7 @@ public interface ISoundLibraryService
 
     void UpdateMasterSettings(float masterVolume, bool isMuted, bool saveImmediately = true);
     void UpdatePlaybackLimits(int maxSimultaneousVoices, VoiceLimitPolicy policy, bool saveImmediately = true);
+    void UpdateStopPreviousOnPlay(bool stopPreviousOnPlay);
     void UpdateOutputRouting(
         OutputRoutingMode mode,
         string? primaryDeviceId,

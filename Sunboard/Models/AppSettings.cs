@@ -27,6 +27,7 @@ public sealed class AppSettings
     // Audio hardening settings (Phase 3)
     public int MaxSimultaneousVoices { get; set; } = 8;
     public VoiceLimitPolicy VoiceLimitPolicy { get; set; } = VoiceLimitPolicy.StopOldest;
+    public bool StopPreviousOnPlay { get; set; } = true;
 
     // Audio output & dual routing settings (Phase 4)
     public OutputRoutingMode OutputRoutingMode { get; set; } = OutputRoutingMode.MainOnly;

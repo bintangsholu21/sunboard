@@ -63,6 +63,32 @@ public sealed class AudioEngineHardeningTests : IDisposable
     }
 
     [Fact]
+    public async Task StopPreviousOnPlay_WhenEnabled_StopsSound1WhenSound2Plays()
+    {
+        string wav1 = CreateTestWav("one.wav", durationSeconds: 2.0);
+        string wav2 = CreateTestWav("two.wav", durationSeconds: 2.0);
+        var backend = new FakeAudioOutputBackend();
+        using var audio = new AudioService(_logging, backend);
+        audio.SetStopPreviousOnPlay(true);
+
+        List<PlaybackStateChangedEventArgs> events = [];
+        audio.PlaybackStateChanged += (_, args) => events.Add(args);
+
+        var s1 = new SoundItem { Id = "s1", Name = "Sound 1", FilePath = wav1 };
+        var s2 = new SoundItem { Id = "s2", Name = "Sound 2", FilePath = wav2 };
+
+        Assert.True((await audio.PlayAsync(s1)).Succeeded);
+        Assert.True(audio.IsPlaying("s1"));
+        Assert.Equal(1, audio.ActivePlaybackCount);
+
+        Assert.True((await audio.PlayAsync(s2)).Succeeded);
+        Assert.False(audio.IsPlaying("s1"));
+        Assert.True(audio.IsPlaying("s2"));
+        Assert.Equal(1, audio.ActivePlaybackCount);
+        Assert.Contains(events, e => e.SoundId == "s1" && !e.IsPlaying);
+    }
+
+    [Fact]
     public async Task VoiceLimit_RejectNew_RejectsTriggerWhenFull()
     {
         string wav = CreateTestWav("fx.wav", durationSeconds: 1.0);

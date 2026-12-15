@@ -606,11 +606,29 @@
 
                             <Button Command="{Binding StopAllCommand}"
                                     Style="{StaticResource DangerButtonStyle}"
-                                    Padding="12,6">
+                                    Padding="12,6"
+                                    Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Rectangle Width="8" Height="8" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" RadiusX="1.5" RadiusY="1.5" Margin="0,0,7,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Stop All" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
+                            </Button>
+
+                            <Button Command="{Binding ToggleStopPreviousOnPlayCommand}"
+                                    Content="{Binding StopPreviousToggleText}"
+                                    ToolTip="{Binding StopPreviousTooltip}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Setter Property="Padding" Value="11,6" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding StopPreviousOnPlay}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource AccentMutedBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                             </Button>
                         </StackPanel>
 
@@ -1289,7 +1307,12 @@
                                                    Margin="0,0,0,6" />
                                         <TextBlock Text="Format didukung: WAV, MP3, OGG Vorbis. Sunboard tidak mengubah Default Windows Audio Device secara otomatis."
                                                    Style="{StaticResource BodyTextStyle}"
-                                                   Margin="0,0,0,14" />
+                                                   Margin="0,0,0,12" />
+
+                                        <CheckBox Content="Hentikan sound sebelumnya saat memutar sound baru (Single Sound Mode)"
+                                                  IsChecked="{Binding StopPreviousOnPlay, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="0,0,0,14" />
 
                                         <!-- Max Simultaneous Voices -->
                                         <Grid Margin="0,0,0,12">
@@ -1308,6 +1331,7 @@
                                             </StackPanel>
                                             <Slider Grid.Column="1"
                                                     Style="{StaticResource DarkSliderStyle}"
+                                                    IsEnabled="{Binding IsOverlapLimitEditable}"
                                                     Minimum="1"
                                                     Maximum="32"
                                                     TickFrequency="1"
@@ -1339,6 +1363,7 @@
                                             </StackPanel>
                                             <ComboBox Grid.Column="1"
                                                       Style="{StaticResource DarkComboBoxStyle}"
+                                                      IsEnabled="{Binding IsOverlapLimitEditable}"
                                                       ItemsSource="{Binding VoiceLimitPolicies}"
                                                       DisplayMemberPath="Label"
                                                       SelectedValuePath="Value"

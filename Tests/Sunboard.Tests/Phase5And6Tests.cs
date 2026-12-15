@@ -1,6 +1,10 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Threading;
 using Sunboard.Models;
 using Sunboard.Services;
+using Sunboard.ViewModels;
+using Sunboard.Views.Controls;
 using Xunit;
 
 namespace Sunboard.Tests;
@@ -135,6 +139,187 @@ public sealed class Phase5And6Tests : IDisposable
         Assert.Equal(@"C:\CustomSounds", loaded.Settings.LibraryDirectory);
         SoundCategory cat = Assert.Single(loaded.Settings.Categories);
         Assert.Equal("Custom", cat.Name);
+    }
+
+    [Fact]
+    public void SoundTile_TogglingIsPlaying_AppliesWaveformTemplateWithoutImmutableAnimationException()
+    {
+        Exception? staException = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Application app = Application.Current ?? new Application
+                {
+                    ShutdownMode = ShutdownMode.OnExplicitShutdown
+                };
+
+                if (app.Resources.MergedDictionaries.Count == 0)
+                {
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Colors.xaml", UriKind.Absolute)
+                    });
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Typography.xaml", UriKind.Absolute)
+                    });
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Controls.xaml", UriKind.Absolute)
+                    });
+                }
+
+                var model = new SoundItem
+                {
+                    Id = "s1",
+                    Name = "Test Waveform Sound",
+                    FilePath = Path.Combine(_tempDir, "wave.wav"),
+                    TileColor = "#F59E0B",
+                    Icon = "📢"
+                };
+
+                var vm = new SoundTileViewModel(
+                    model,
+                    static _ => Task.CompletedTask,
+                    static _ => { },
+                    static (_, _) => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static (_, _) => { },
+                    static (_, _, _) => { },
+                    static (_, _) => { },
+                    static _ => { });
+
+                var tile = new SoundTile { DataContext = vm, Width = 180, Height = 132 };
+                var hostWindow = new Window
+                {
+                    Content = tile,
+                    Width = 220,
+                    Height = 180,
+                    ShowInTaskbar = false,
+                    WindowStyle = WindowStyle.None,
+                    AllowsTransparency = true,
+                    Opacity = 0
+                };
+                hostWindow.Show();
+
+                vm.IsPlaying = true;
+                hostWindow.Dispatcher.Invoke(DispatcherPriority.Render, static () => { });
+                tile.UpdateLayout();
+
+                vm.IsPlaying = false;
+                hostWindow.Dispatcher.Invoke(DispatcherPriority.Render, static () => { });
+                tile.UpdateLayout();
+
+                hostWindow.Close();
+            }
+            catch (Exception ex)
+            {
+                staException = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(staException);
+    }
+
+    [Fact]
+    public void SoundTile_OpeningContextMenu_DoesNotThrowSeparatorStyleError()
+    {
+        Exception? staException = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Application app = Application.Current ?? new Application
+                {
+                    ShutdownMode = ShutdownMode.OnExplicitShutdown
+                };
+
+                if (app.Resources.MergedDictionaries.Count == 0)
+                {
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Colors.xaml", UriKind.Absolute)
+                    });
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Typography.xaml", UriKind.Absolute)
+                    });
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/Sunboard;component/Resources/Styles/Controls.xaml", UriKind.Absolute)
+                    });
+                }
+
+                var model = new SoundItem
+                {
+                    Id = "s-ctx",
+                    Name = "Context Menu Test",
+                    FilePath = Path.Combine(_tempDir, "ctx.wav"),
+                    TileColor = "#F59E0B",
+                    Icon = "📢"
+                };
+
+                var vm = new SoundTileViewModel(
+                    model,
+                    static _ => Task.CompletedTask,
+                    static _ => { },
+                    static (_, _) => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static _ => { },
+                    static (_, _) => { },
+                    static (_, _, _) => { },
+                    static (_, _) => { },
+                    static _ => { });
+
+                var tile = new SoundTile { DataContext = vm, Width = 180, Height = 132 };
+                var hostWindow = new Window
+                {
+                    Content = tile,
+                    Width = 220,
+                    Height = 180,
+                    ShowInTaskbar = false,
+                    WindowStyle = WindowStyle.None,
+                    AllowsTransparency = true,
+                    Opacity = 0
+                };
+                hostWindow.Show();
+                hostWindow.Dispatcher.Invoke(DispatcherPriority.Render, static () => { });
+
+                var cardBorder = Assert.IsType<System.Windows.Controls.Border>(tile.FindName("CardBorder"));
+                System.Windows.Controls.ContextMenu? menu = cardBorder.ContextMenu;
+                Assert.NotNull(menu);
+
+                menu!.PlacementTarget = cardBorder;
+                menu.IsOpen = true;
+                hostWindow.Dispatcher.Invoke(DispatcherPriority.Render, static () => { });
+                menu.IsOpen = false;
+                hostWindow.Close();
+            }
+            catch (Exception ex)
+            {
+                staException = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(staException);
     }
 
     public void Dispose()

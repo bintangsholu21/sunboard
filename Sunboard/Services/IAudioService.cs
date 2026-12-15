@@ -6,6 +6,8 @@ public sealed record PlaybackResult(bool Succeeded, string? ErrorMessage);
 
 public sealed record AudioCacheStats(int CachedSoundCount, long CachedBytes, long MaxCacheBytes);
 
+public sealed record AudioWaveformPreview(TimeSpan Duration, IReadOnlyList<double> Peaks);
+
 public sealed record AudioOutputStatus(
     OutputRoutingMode RoutingMode,
     bool IsPrimaryHealthy,
@@ -45,6 +47,7 @@ public interface IAudioService : IAudioFormatValidator, IDisposable
     int ActivePlaybackCount { get; }
     int MaxSimultaneousVoices { get; }
     VoiceLimitPolicy VoiceLimitPolicy { get; }
+    bool StopPreviousOnPlay { get; }
     AudioOutputStatus OutputStatus { get; }
 
     Task<PlaybackResult> PlayAsync(SoundItem sound);
@@ -55,8 +58,10 @@ public interface IAudioService : IAudioFormatValidator, IDisposable
     void SetMuted(bool isMuted);
     bool IsPlaying(string soundId);
     void ConfigurePlaybackLimits(int maxSimultaneousVoices, VoiceLimitPolicy policy);
+    void SetStopPreviousOnPlay(bool enabled);
     void ConfigureOutputRouting(OutputRoutingMode mode, string? primaryDeviceId, string? secondaryDeviceId);
     AudioCacheStats GetCacheStats();
     void ClearCache();
     void InvalidateCacheForPath(string filePath);
+    Task<AudioWaveformPreview?> ExtractWaveformAsync(string filePath, int barCount = 72);
 }

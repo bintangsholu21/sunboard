@@ -77,23 +77,47 @@ public static class AudioSampleHelpers
 }
 
 /// <summary>
-/// Zero-allocation cursor over an immutable <see cref="CachedAudioBuffer"/> for lock-free concurrent playback.
+/// Zero-allocation cursor over an immutable <see cref="CachedAudioBuffer"/> supporting non-destructive start/end trimming.
 /// </summary>
 public sealed class CachedSampleProvider : ISampleProvider
 {
     private readonly CachedAudioBuffer _buffer;
+    private readonly int _endSample;
     private int _position;
 
-    public CachedSampleProvider(CachedAudioBuffer buffer)
+    public CachedSampleProvider(
+        CachedAudioBuffer buffer,
+        double? trimStartSeconds = null,
+        double? trimEndSeconds = null)
     {
         _buffer = buffer ?? throw new ArgumentNullException(nameof(buffer));
+
+        int channels = Math.Max(1, _buffer.WaveFormat.Channels);
+        int sampleRate = Math.Max(1, _buffer.WaveFormat.SampleRate);
+        int totalFrames = _buffer.Samples.Length / channels;
+
+        int startFrame = trimStartSeconds is > 0
+            ? (int)Math.Clamp(Math.Round(trimStartSeconds.Value * sampleRate), 0, Math.Max(0, totalFrames - 1))
+            : 0;
+
+        int endFrame = trimEndSeconds is > 0
+            ? (int)Math.Clamp(Math.Round(trimEndSeconds.Value * sampleRate), startFrame, totalFrames)
+            : totalFrames;
+
+        if (endFrame <= startFrame && totalFrames > 0 && trimEndSeconds is null)
+        {
+            endFrame = totalFrames;
+        }
+
+        _position = startFrame * channels;
+        _endSample = endFrame * channels;
     }
 
     public WaveFormat WaveFormat => _buffer.WaveFormat;
 
     public int Read(float[] buffer, int offset, int count)
     {
-        int available = _buffer.Samples.Length - _position;
+        int available = _endSample - _position;
         if (available <= 0 || count <= 0)
         {
             return 0;
@@ -103,6 +127,45 @@ public sealed class CachedSampleProvider : ISampleProvider
         Array.Copy(_buffer.Samples, _position, buffer, offset, toCopy);
         _position += toCopy;
         return toCopy;
+    }
+}
+
+/// <summary>
+/// Wraps a streaming sample provider to stop after a fixed clip duration in seconds.
+/// </summary>
+public sealed class TrimmedSampleProvider : ISampleProvider
+{
+    private readonly ISampleProvider _source;
+    private long _remainingSamples;
+
+    public TrimmedSampleProvider(ISampleProvider source, double durationSeconds)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        int channels = Math.Max(1, source.WaveFormat.Channels);
+        int sampleRate = Math.Max(1, source.WaveFormat.SampleRate);
+        long frames = (long)Math.Max(0, Math.Round(durationSeconds * sampleRate));
+        _remainingSamples = frames * channels;
+    }
+
+    public WaveFormat WaveFormat => _source.WaveFormat;
+
+    public int Read(float[] buffer, int offset, int count)
+    {
+        if (_remainingSamples <= 0 || count <= 0)
+        {
+            return 0;
+        }
+
+        int toRead = (int)Math.Min(count, _remainingSamples);
+        int read = _source.Read(buffer, offset, toRead);
+        if (read <= 0)
+        {
+            _remainingSamples = 0;
+            return 0;
+        }
+
+        _remainingSamples -= read;
+        return read;
     }
 }
 

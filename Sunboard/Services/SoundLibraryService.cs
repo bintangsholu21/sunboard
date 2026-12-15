@@ -300,6 +300,65 @@ public sealed class SoundLibraryService : ISoundLibraryService
         }
     }
 
+    public bool UpdateSoundTrimRange(
+        string soundId,
+        double? trimStartSeconds,
+        double? trimEndSeconds,
+        double? durationSeconds = null)
+    {
+        if (string.IsNullOrWhiteSpace(soundId))
+        {
+            return false;
+        }
+
+        lock (_sync)
+        {
+            SoundItem? item = CurrentSettings.Sounds.FirstOrDefault(s => s.Id == soundId);
+            if (item is null)
+            {
+                return false;
+            }
+
+            if (durationSeconds is > 0)
+            {
+                item.DurationSeconds = durationSeconds.Value;
+            }
+
+            double start = Math.Max(0.0, trimStartSeconds ?? 0.0);
+            double? end = trimEndSeconds;
+
+            if (item.DurationSeconds is > 0.05)
+            {
+                double maxDur = item.DurationSeconds.Value;
+                start = Math.Clamp(start, 0.0, Math.Max(0.0, maxDur - 0.05));
+                if (end is not null)
+                {
+                    end = Math.Clamp(end.Value, start + 0.05, maxDur);
+                }
+            }
+            else if (end is not null && end.Value < start + 0.05)
+            {
+                end = start + 0.05;
+            }
+
+            bool isFullRange = start <= 0.005 &&
+                               (end is null || (item.DurationSeconds is > 0 && end.Value >= item.DurationSeconds.Value - 0.02));
+            if (isFullRange)
+            {
+                item.TrimStartSeconds = null;
+                item.TrimEndSeconds = null;
+            }
+            else
+            {
+                item.TrimStartSeconds = Math.Round(start, 3);
+                item.TrimEndSeconds = end is not null ? Math.Round(end.Value, 3) : null;
+            }
+
+            _settingsService.Save(CurrentSettings);
+            return true;
+        }
+    }
+
     public SoundUpdateResult RelinkSound(string soundId, string newFilePath)
     {
         if (string.IsNullOrWhiteSpace(soundId))
@@ -338,6 +397,8 @@ public sealed class SoundLibraryService : ISoundLibraryService
 
             item.FilePath = canonicalPath;
             item.DurationSeconds = validation.Duration?.TotalSeconds;
+            item.TrimStartSeconds = null;
+            item.TrimEndSeconds = null;
             _settingsService.Save(CurrentSettings);
             _logging.Info($"Relinked sound '{item.Name}' ({soundId}) to '{canonicalPath}'.");
             return new SoundUpdateResult(true, null, item);
@@ -367,6 +428,15 @@ public sealed class SoundLibraryService : ISoundLibraryService
             {
                 _settingsService.Save(CurrentSettings);
             }
+        }
+    }
+
+    public void UpdateStopPreviousOnPlay(bool stopPreviousOnPlay)
+    {
+        lock (_sync)
+        {
+            CurrentSettings.StopPreviousOnPlay = stopPreviousOnPlay;
+            _settingsService.Save(CurrentSettings);
         }
     }
 

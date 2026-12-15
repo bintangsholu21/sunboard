@@ -1,0 +1,284 @@
+<Window x:Class="Sunboard.Views.AudioTrimWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Clip &amp; Trim Audio Range"
+        Width="650"
+        Height="525"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgWindowBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        ShowInTaskbar="False">
+
+    <Border Padding="22,18">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="SoundTitleText"
+                               Style="{StaticResource SectionTitleTextStyle}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="Pilih detik mulai dan selesai (non-destruktif; file asli di disk tetap utuh)."
+                               Style="{StaticResource CaptionTextStyle}"
+                               Margin="0,3,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource BgSurfaceBrush}"
+                            BorderBrush="{StaticResource BorderDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="9,4"
+                            Margin="0,0,6,0">
+                        <TextBlock x:Name="TotalDurationBadgeText"
+                                   Text="Total: --:--"
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+                    <Border Background="{StaticResource AccentMutedBrush}"
+                            BorderBrush="#66F59E0B"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="9,4">
+                        <TextBlock x:Name="ClipDurationBadgeText"
+                                   Text="Clip: --:--"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentHoverBrush}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- Live Waveform Visualizer -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource BgControlBrush}"
+                    BorderBrush="{StaticResource BorderDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="12,10"
+                    Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="90" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <ItemsControl x:Name="WaveformItemsControl" Grid.Row="0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="Transparent"
+                                        Cursor="Hand"
+                                        PreviewMouseLeftButtonDown="OnWaveformBarLeftClick"
+                                        PreviewMouseRightButtonDown="OnWaveformBarRightClick"
+                                        ToolTip="Klik kiri = Set Mulai • Klik kanan = Set Selesai">
+                                    <Rectangle Width="4"
+                                               Height="{Binding HeightPx}"
+                                               RadiusX="2"
+                                               RadiusY="2"
+                                               VerticalAlignment="Bottom"
+                                               HorizontalAlignment="Center">
+                                        <Rectangle.Style>
+                                            <Style TargetType="Rectangle">
+                                                <Setter Property="Fill" Value="#36324A" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsInRange}" Value="True">
+                                                        <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Rectangle.Style>
+                                    </Rectangle>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock x:Name="WaveformHintText"
+                               Grid.Row="1"
+                               Text="Memuat bentuk gelombang audio... (Klik kiri pada grafik untuk Mulai, klik kanan untuk Selesai)"
+                               Style="{StaticResource CaptionTextStyle}"
+                               Margin="0,8,0,0" />
+                </Grid>
+            </Border>
+
+            <!-- Quick Presets -->
+            <Grid Grid.Row="2" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Quick Limit:"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0" />
+                    <Button Content="3 Detik"
+                            Click="OnPreset3sClick"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,5"
+                            Margin="0,0,6,0" />
+                    <Button Content="5 Detik"
+                            Click="OnPreset5sClick"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,5"
+                            Margin="0,0,6,0" />
+                    <Button Content="10 Detik"
+                            Click="OnPreset10sClick"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,5"
+                            Margin="0,0,6,0" />
+                    <Button Content="Full Audio"
+                            Click="OnPresetFullClick"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,5" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Start Time Controls -->
+            <Border Grid.Row="3"
+                    Background="{StaticResource BgSurfaceBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    Margin="0,0,0,10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <TextBlock Text="Detik Mulai (Start)"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="-0.5s" Click="OnNudgeStartDownClick" Style="{StaticResource GhostIconButtonStyle}" Padding="6,2" />
+                            <Button Content="+0.5s" Click="OnNudgeStartUpClick" Style="{StaticResource GhostIconButtonStyle}" Padding="6,2" Margin="2,0,8,0" />
+                            <TextBox x:Name="StartSecondsTextBox"
+                                     Width="72"
+                                     Style="{StaticResource DarkTextBoxStyle}"
+                                     Padding="6,3"
+                                     TextAlignment="Right"
+                                     KeyDown="OnStartTextBoxKeyDown"
+                                     LostFocus="OnStartTextBoxLostFocus" />
+                            <TextBlock Text="s" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="4,0,10,0" />
+                            <TextBlock x:Name="StartFormattedText"
+                                       Text="00:00.0"
+                                       Width="54"
+                                       TextAlignment="Right"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentHoverBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <Slider x:Name="StartSlider"
+                            Grid.Row="1"
+                            Style="{StaticResource DarkSliderStyle}"
+                            Minimum="0"
+                            Maximum="1"
+                            SmallChange="0.1"
+                            LargeChange="1.0"
+                            ValueChanged="OnStartSliderChanged" />
+                </Grid>
+            </Border>
+
+            <!-- End Time Controls -->
+            <Border Grid.Row="4"
+                    Background="{StaticResource BgSurfaceBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <TextBlock Text="Detik Selesai (End)"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="-0.5s" Click="OnNudgeEndDownClick" Style="{StaticResource GhostIconButtonStyle}" Padding="6,2" />
+                            <Button Content="+0.5s" Click="OnNudgeEndUpClick" Style="{StaticResource GhostIconButtonStyle}" Padding="6,2" Margin="2,0,8,0" />
+                            <TextBox x:Name="EndSecondsTextBox"
+                                     Width="72"
+                                     Style="{StaticResource DarkTextBoxStyle}"
+                                     Padding="6,3"
+                                     TextAlignment="Right"
+                                     KeyDown="OnEndTextBoxKeyDown"
+                                     LostFocus="OnEndTextBoxLostFocus" />
+                            <TextBlock Text="s" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="4,0,10,0" />
+                            <TextBlock x:Name="EndFormattedText"
+                                       Text="00:00.0"
+                                       Width="54"
+                                       TextAlignment="Right"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentHoverBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <Slider x:Name="EndSlider"
+                            Grid.Row="1"
+                            Style="{StaticResource DarkSliderStyle}"
+                            Minimum="0"
+                            Maximum="1"
+                            SmallChange="0.1"
+                            LargeChange="1.0"
+                            ValueChanged="OnEndSliderChanged" />
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="StatusText"
+                       Grid.Row="5"
+                       Style="{StaticResource CaptionTextStyle}"
+                       Foreground="#FCA5A5"
+                       VerticalAlignment="Top" />
+
+            <!-- Footer Actions -->
+            <Grid Grid.Row="6">
+                <Button x:Name="PreviewButton"
+                        Content="▶ Preview Clip"
+                        Click="OnPreviewClick"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        HorizontalAlignment="Left"
+                        Padding="14,7" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelOrFullButton"
+                            Content="Cancel"
+                            Click="OnCancelClick"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="14,7"
+                            Margin="0,0,8,0" />
+                    <Button Content="Save Range"
+                            Click="OnSaveClick"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="16,7" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
