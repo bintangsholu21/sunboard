@@ -1,12 +1,1598 @@
-﻿<Window x:Class="Sunboard.MainWindow"
+<Window x:Class="Sunboard.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Sunboard"
+        xmlns:controls="clr-namespace:Sunboard.Views.Controls"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Sunboard"
+        Icon="pack://application:,,,/Resources/Icons/sunboard.ico"
+        Height="760"
+        Width="1260"
+        MinHeight="640"
+        MinWidth="1020"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{StaticResource BgWindowBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
 
-    </Grid>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38"
+                      CornerRadius="0"
+                      GlassFrameThickness="0"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="WindowRootBorder"
+            Background="{StaticResource BgWindowBrush}"
+            BorderBrush="#2A263A"
+            BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- MODERN INTEGRATED DARK TITLE BAR -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource BgSidebarBrush}"
+                    BorderBrush="#221F32"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,0,0,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="22"
+                                Height="22"
+                                CornerRadius="6"
+                                Background="#28F59E0B"
+                                BorderBrush="#66F59E0B"
+                                BorderThickness="1"
+                                Margin="0,0,9,0">
+                            <Canvas Width="14" Height="14">
+                                <Path Data="M7,1.5 V3 M3.5,3.2 L4.5,4.2 M10.5,3.2 L9.5,4.2 M2,7 H3.5 M10.5,7 H12"
+                                      Stroke="{StaticResource AccentHoverBrush}"
+                                      StrokeThickness="1.3"
+                                      StrokeStartLineCap="Round" />
+                                <Path Data="M4.2,8.8 A2.8,2.8 0 0,1 9.8,8.8 Z"
+                                      Fill="{StaticResource AccentBrush}" />
+                                <Path Data="M1.8,10.8 Q4.5,9.4 7,10.8 T12.2,10.8"
+                                      Stroke="{StaticResource AccentHoverBrush}"
+                                      StrokeThickness="1.2"
+                                      StrokeStartLineCap="Round" />
+                            </Canvas>
+                        </Border>
+                        <TextBlock Text="Sunboard"
+                                   FontFamily="{StaticResource AppFontFamily}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <Border Background="#1D1A2B"
+                                BorderBrush="#322D48"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="6,1"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding AppVersion}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                        </Border>
+                        <Border Background="#191726"
+                                BorderBrush="#2E2A40"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{StaticResource PlayingBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsShortcutsPaused}" Value="True">
+                                                    <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding SidebarStatusText}"
+                                           FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Click="OnMinimizeButtonClick"
+                                Style="{StaticResource TitleBarButtonStyle}"
+                                ToolTip="Minimize">
+                            <Path Data="M0,5 H10"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3"
+                                  Width="10"
+                                  Height="10" />
+                        </Button>
+                        <Button x:Name="MaximizeRestoreButton"
+                                Click="OnMaximizeRestoreButtonClick"
+                                Style="{StaticResource TitleBarButtonStyle}"
+                                ToolTip="Maximize">
+                            <Path x:Name="MaximizeIconPath"
+                                  Data="M1,1 H9 V9 H1 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2"
+                                  Width="10"
+                                  Height="10" />
+                        </Button>
+                        <Button Click="OnCloseButtonClick"
+                                Style="{StaticResource TitleBarCloseButtonStyle}"
+                                ToolTip="Close">
+                            <Path Data="M1,1 L9,9 M9,1 L1,9"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Width="10"
+                                  Height="10" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- MAIN 2-COLUMN WORKSPACE -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="216" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- MODERN SOLAR SUNSET SIDEBAR -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource BgSidebarBrush}"
+                        BorderBrush="#221F32"
+                        BorderThickness="0,0,1,0"
+                        ClipToBounds="True">
+                    <Grid>
+            <!-- Vector Sunset Horizon Artwork (lightweight pure gradients & paths, zero BlurEffect) -->
+            <Grid IsHitTestVisible="False" VerticalAlignment="Bottom" Height="310">
+                <!-- Atmospheric warm sky glow -->
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.46,0.58" GradientOrigin="0.46,0.58" RadiusX="0.9" RadiusY="0.7">
+                            <GradientStop Color="#4CEB6A12" Offset="0" />
+                            <GradientStop Color="#22F59E0B" Offset="0.45" />
+                            <GradientStop Color="#000E0C12" Offset="1" />
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+
+                <!-- Glowing Setting Sun Disc -->
+                <Ellipse Width="124"
+                         Height="124"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Bottom"
+                         Margin="0,0,12,74">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45">
+                            <GradientStop Color="#FFFDE68A" Offset="0" />
+                            <GradientStop Color="#FFF59E0B" Offset="0.52" />
+                            <GradientStop Color="#CCEA580C" Offset="0.88" />
+                            <GradientStop Color="#00EA580C" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <!-- Distant Mountain Ridge -->
+                <Path Data="M0,210 L48,186 L95,204 L148,176 L204,198 L204,310 L0,310 Z"
+                      Stretch="Fill"
+                      VerticalAlignment="Bottom"
+                      Height="130">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#2A1916" Offset="0" />
+                            <GradientStop Color="#120E14" Offset="1" />
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+
+                <!-- Foreground Dark Dune Silhouette -->
+                <Path Data="M0,235 Q55,205 112,232 T204,218 L204,310 L0,310 Z"
+                      Stretch="Fill"
+                      VerticalAlignment="Bottom"
+                      Height="96">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#161119" Offset="0" />
+                            <GradientStop Color="#0B0A0F" Offset="1" />
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+            </Grid>
+
+            <!-- Sidebar Foreground Content -->
+            <Grid Margin="14,18,14,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Sunboard Sunrise Brand Header -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,0,4,24">
+                    <Border Width="38"
+                            Height="38"
+                            CornerRadius="10"
+                            Background="#24F59E0B"
+                            BorderBrush="#66F59E0B"
+                            BorderThickness="1"
+                            Margin="0,0,10,0">
+                        <Canvas Width="24" Height="24">
+                            <!-- Sun rays + half sun + horizon wave -->
+                            <Path Data="M12,3 V5.5 M6.2,5.6 L7.8,7.2 M17.8,5.6 L16.2,7.2 M3.5,12 H6 M18,12 H20.5"
+                                  Stroke="{StaticResource AccentHoverBrush}"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" />
+                            <Path Data="M7.5,14.5 A4.5,4.5 0 0,1 16.5,14.5 Z"
+                                  Fill="{StaticResource AccentBrush}" />
+                            <Path Data="M3,17.5 Q7.5,15.5 12,17.5 T21,17.5"
+                                  Stroke="{StaticResource AccentHoverBrush}"
+                                  StrokeThickness="1.7"
+                                  StrokeStartLineCap="Round" />
+                        </Canvas>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Sunboard"
+                                   FontFamily="{StaticResource AppFontFamily}"
+                                   FontSize="17"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Desktop Soundboard"
+                                   Style="{StaticResource CaptionTextStyle}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Navigation -->
+                <StackPanel Grid.Row="1">
+                    <TextBlock Text="NAVIGATION"
+                               FontFamily="{StaticResource AppFontFamily}"
+                               FontSize="10.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Margin="10,0,0,8" />
+                    <Button Command="{Binding NavigateCommand}" CommandParameter="Soundboard">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveSection}" Value="Soundboard">
+                                        <Setter Property="Tag" Value="Active" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7"
+                                  Width="15"
+                                  Height="15"
+                                  Stretch="Uniform"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center" />
+                            <TextBlock Text="Soundboard" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding NavigateCommand}" CommandParameter="Library">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveSection}" Value="Library">
+                                        <Setter Property="Tag" Value="Active" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M9,18 V5 L21,3 V16 M9,18 A3,3 0 1,1 6,15 A3,3 0 0,1 9,18 Z M21,16 A3,3 0 1,1 18,13 A3,3 0 0,1 21,16 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7"
+                                  Width="15"
+                                  Height="15"
+                                  Stretch="Uniform"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center" />
+                            <TextBlock Text="Library" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding NavigateCommand}" CommandParameter="Settings">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveSection}" Value="Settings">
+                                        <Setter Property="Tag" Value="Active" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M12,15 A3,3 0 1,0 12,9 A3,3 0 1,0 12,15 Z M19.4,15 A1.65,1.65 0 0,0 19.73,16.82 L19.79,16.88 A2,2 0 1,1 16.96,19.71 L16.9,19.65 A1.65,1.65 0 0,0 15.08,19.98 A1.65,1.65 0 0,0 14,21.5 V21.67 A2,2 0 1,1 10,21.67 V21.5 A1.65,1.65 0 0,0 8.92,19.98 A1.65,1.65 0 0,0 7.1,19.65 L7.04,19.71 A2,2 0 1,1 4.21,16.88 L4.27,16.82 A1.65,1.65 0 0,0 4.6,15 A1.65,1.65 0 0,0 3.08,13.92 H2.91 A2,2 0 1,1 2.91,9.92 H3.08 A1.65,1.65 0 0,0 4.6,8.84 A1.65,1.65 0 0,0 4.27,7.02 L4.21,6.96 A2,2 0 1,1 7.04,4.13 L7.1,4.19 A1.65,1.65 0 0,0 8.92,3.86 H9 A1.65,1.65 0 0,0 10,2.34 V2.17 A2,2 0 1,1 14,2.17 V2.34 A1.65,1.65 0 0,0 15.08,3.86 A1.65,1.65 0 0,0 16.9,4.19 L16.96,4.13 A2,2 0 1,1 19.79,6.96 L19.73,7.02 A1.65,1.65 0 0,0 19.4,8.84 V8.92 A1.65,1.65 0 0,0 20.92,10 H21.09 A2,2 0 1,1 21.09,14 H20.92 A1.65,1.65 0 0,0 19.4,15 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5"
+                                  Width="15"
+                                  Height="15"
+                                  Stretch="Uniform"
+                                  Margin="0,0,10,0"
+                                  VerticalAlignment="Center" />
+                            <TextBlock Text="Settings" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Footer Version + Running Status (high-contrast semi-opaque obsidian card) -->
+                <Border Grid.Row="2"
+                        Background="#E013111A"
+                        BorderBrush="#36F59E0B"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="11,9">
+                    <StackPanel>
+                        <TextBlock Text="{Binding AppVersion, StringFormat='Sunboard {0}'}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource PlayingBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsShortcutsPaused}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                                        <TextBlock Text="{Binding SidebarStatusText}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+        <!-- MAIN WORKSPACE OUTER FRAME WITH SUBTLE ECLIPSE CORONA -->
+        <Grid Grid.Column="1" ClipToBounds="True">
+            <!-- Subtle Solar Eclipse Corona Glow peeking behind top edge of workspace panel -->
+            <Ellipse Width="340"
+                     Height="110"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Top"
+                     Margin="0,-54,0,0"
+                     IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.55" GradientOrigin="0.5,0.55">
+                        <GradientStop Color="#95F59E0B" Offset="0.45" />
+                        <GradientStop Color="#38EA580C" Offset="0.72" />
+                        <GradientStop Color="Transparent" Offset="1" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Rounded Workspace Card -->
+            <Border Margin="4,10,12,10"
+                    Background="{StaticResource BgWorkspaceCardBrush}"
+                    BorderBrush="#2E293A"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ROW 0: HEADER -->
+                    <Border Grid.Row="0" Padding="18,14,18,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z"
+                                      Stroke="{StaticResource AccentHoverBrush}"
+                                      StrokeThickness="1.8"
+                                      Width="18"
+                                      Height="18"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SectionTitle}"
+                                           Style="{StaticResource PageTitleTextStyle}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Content="+ Import Sounds"
+                                    Command="{Binding ImportSoundsCommand}"
+                                    AutomationProperties.Name="Import Sounds"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Padding="16,8" />
+                        </Grid>
+                    </Border>
+
+                    <!-- ROW 1: MASTER VOLUME + DUAL OUTPUT TOOLBAR -->
+                    <Border Grid.Row="1" Padding="18,0,18,10">
+                        <Border Background="{StaticResource BgToolbarBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="12,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="155" />
+                                    <ColumnDefinition Width="42" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" MaxWidth="205" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" MaxWidth="205" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Volume Icon + Label -->
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Path Data="M3,9 H7 L12,4 V20 L7,15 H3 Z M16.5,8.5 C17.5,9.5 18,10.7 18,12 C18,13.3 17.5,14.5 16.5,15.5"
+                                          Stroke="{StaticResource TextSecondaryBrush}"
+                                          StrokeThickness="1.7"
+                                          Width="14"
+                                          Height="14"
+                                          Stretch="Uniform"
+                                          Margin="0,0,7,0"
+                                          VerticalAlignment="Center" />
+                                    <TextBlock Text="Master Volume"
+                                               FontSize="12.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <!-- Master Volume Slider -->
+                                <Slider Grid.Column="1"
+                                        Style="{StaticResource DarkSliderStyle}"
+                                        Value="{Binding MasterVolume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        VerticalAlignment="Center"
+                                        ToolTip="Master Volume" />
+
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding MasterVolumePercentText}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,0,0" />
+
+                                <!-- Divider -->
+                                <Border Grid.Column="3"
+                                        Width="1"
+                                        Height="20"
+                                        Background="{StaticResource BorderDefaultBrush}"
+                                        Margin="8,0,12,0" />
+
+                                <TextBlock Grid.Column="4"
+                                           Text="Output:"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+
+                                <!-- Main Output ComboBox -->
+                                <ComboBox Grid.Column="5"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          ItemsSource="{Binding PrimaryOutputDevices}"
+                                          DisplayMemberPath="DisplayName"
+                                          SelectedValuePath="SelectionKey"
+                                          SelectedValue="{Binding SelectedPrimarySelectionKey, Mode=TwoWay}"
+                                          ToolTip="Main Output (Speaker / Headset)" />
+
+                                <!-- Dual Routing Cycle Button -->
+                                <Button Grid.Column="6"
+                                        Command="{Binding CycleOutputRoutingModeCommand}"
+                                        ToolTip="{Binding RoutingModeShortTooltip}"
+                                        Margin="6,0"
+                                        Padding="8,5">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBothRoutingActive}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource AccentMutedBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <Path Data="M4,7 H19 M15,3 L19,7 L15,11 M20,17 H5 M9,13 L5,17 L9,21"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Width="13"
+                                          Height="13"
+                                          Stretch="Uniform" />
+                                </Button>
+
+                                <!-- Secondary Output ComboBox -->
+                                <ComboBox Grid.Column="7"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          ItemsSource="{Binding SecondaryOutputDevices}"
+                                          DisplayMemberPath="DisplayName"
+                                          SelectedValuePath="SelectionKey"
+                                          SelectedValue="{Binding SelectedSecondarySelectionKey, Mode=TwoWay}"
+                                          ToolTip="Secondary Output (Virtual Audio Cable / Headset)" />
+                            </Grid>
+                        </Border>
+                    </Border>
+
+                    <!-- ROW 2: QUICK CONTROLS + SEARCH BAR (aligned over deck + inspector) -->
+                    <Grid Grid.Row="2" Margin="18,0,18,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="300" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Quick Controls -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Command="{Binding ToggleMuteCommand}" Margin="0,0,8,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Setter Property="Padding" Value="11,6" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+                                                <Setter Property="Foreground" Value="#FCA5A5" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M3,9 H7 L12,4 V20 L7,15 H3 Z M16.5,8.5 L20.5,15.5 M20.5,8.5 L16.5,15.5"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.6"
+                                          Width="13"
+                                          Height="13"
+                                          Stretch="Uniform"
+                                          Margin="0,0,6,0"
+                                          VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding MuteButtonText}" FontSize="12" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Command="{Binding TogglePauseShortcutsCommand}"
+                                    Content="{Binding ShortcutToggleButtonText}"
+                                    Margin="0,0,8,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Setter Property="Padding" Value="11,6" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsShortcutsPaused}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource WarningBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button Command="{Binding StopAllCommand}"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Padding="12,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <Rectangle Width="8" Height="8" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" RadiusX="1.5" RadiusY="1.5" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Stop All" FontSize="12" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Search Box (aligned cleanly with Inspector column) -->
+                        <Grid Grid.Column="1"
+                              Margin="14,0,0,0"
+                              Visibility="{Binding IsSearchBarVisible, Converter={StaticResource BoolToVisibility}}">
+                            <TextBox x:Name="SearchBox"
+                                     Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource DarkTextBoxStyle}"
+                                     Padding="30,6,28,6"
+                                     ToolTip="Search sounds by name or filename" />
+                            <Path Data="M11,19 A8,8 0 1,1 11,3 A8,8 0 0,1 11,19 Z M21,21 L16.65,16.65"
+                                  Stroke="{StaticResource TextMutedBrush}"
+                                  StrokeThickness="1.7"
+                                  Width="13"
+                                  Height="13"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Center"
+                                  Margin="10,0,0,0"
+                                  IsHitTestVisible="False" />
+                            <TextBlock Text="Search sounds..."
+                                       IsHitTestVisible="False"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="12.5"
+                                       VerticalAlignment="Center"
+                                       Margin="30,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Button Content="×"
+                                    Command="{Binding ClearSearchCommand}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,6,0"
+                                    FontSize="14"
+                                    Padding="5,1">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource GhostIconButtonStyle}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ROW 3: NON-BLOCKING STATUS / WARNING BANNER -->
+                    <Border Grid.Row="3"
+                            Visibility="{Binding IsStatusBannerVisible, Converter={StaticResource BoolToVisibility}}"
+                            Padding="18,0,18,10">
+                        <Border CornerRadius="8" BorderThickness="1" Padding="12,8">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="#3B82F6" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding StatusBannerSeverity}" Value="Warning">
+                                            <Setter Property="Background" Value="{StaticResource WarningBgBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding StatusBannerSeverity}" Value="Error">
+                                            <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding StatusBannerMessage}"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Content="Dismiss"
+                                        Command="{Binding DismissBannerCommand}"
+                                        Style="{StaticResource GhostIconButtonStyle}"
+                                        Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+                    </Border>
+
+                    <!-- ROW 4: CONTENT AREA -->
+                    <Grid Grid.Row="4" Margin="18,0,18,10">
+                        <!-- 1. STREAM DECK SOUNDBOARD + INSPECTOR -->
+                        <Grid Visibility="{Binding IsSoundboardVisible, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Category Pills + 4x3 Pad Deck + Pagination -->
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Category Filter Pills -->
+                                <ItemsControl Grid.Row="0"
+                                              ItemsSource="{Binding CategoryFilters}"
+                                              Margin="5,0,5,6">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding Name}"
+                                                    Command="{Binding SelectCommand}"
+                                                    CommandParameter="{Binding CategoryId}"
+                                                    Margin="0,0,6,4"
+                                                    Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                                        <Setter Property="Padding" Value="11,4" />
+                                                        <Setter Property="FontSize" Value="11.5" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource AccentMutedBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- 4x3 UniformGrid -->
+                                <Grid Grid.Row="1">
+                                    <ItemsControl ItemsSource="{Binding CurrentPageSlots}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="4" Rows="3" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <ContentControl Content="{Binding}">
+                                                    <ContentControl.Resources>
+                                                        <DataTemplate x:Key="FilledSlotTemplate">
+                                                            <controls:SoundTile DataContext="{Binding Sound}" />
+                                                        </DataTemplate>
+                                                        <DataTemplate x:Key="EmptySlotTemplate">
+                                                            <Button Command="{Binding AddSoundCommand}"
+                                                                    Margin="5"
+                                                                    Cursor="Hand"
+                                                                    ToolTip="Import sound to Sunboard">
+                                                                <Button.Template>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border x:Name="EmptyBorder"
+                                                                                Background="{StaticResource BgEmptyPadBrush}"
+                                                                                BorderBrush="{StaticResource BorderEmptyPadBrush}"
+                                                                                BorderThickness="1"
+                                                                                CornerRadius="12"
+                                                                                MinHeight="128">
+                                                                            <TextBlock x:Name="PlusText"
+                                                                                       Text="+"
+                                                                                       FontSize="22"
+                                                                                       FontWeight="Light"
+                                                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                                                       Opacity="0.55"
+                                                                                       HorizontalAlignment="Center"
+                                                                                       VerticalAlignment="Center" />
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter TargetName="EmptyBorder" Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+                                                                                <Setter TargetName="EmptyBorder" Property="BorderBrush" Value="{StaticResource BorderDefaultBrush}" />
+                                                                                <Setter TargetName="PlusText" Property="Opacity" Value="0.85" />
+                                                                                <Setter TargetName="PlusText" Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Button.Template>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ContentControl.Resources>
+                                                    <ContentControl.Style>
+                                                        <Style TargetType="ContentControl">
+                                                            <Setter Property="ContentTemplate" Value="{StaticResource EmptySlotTemplate}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFilled}" Value="True">
+                                                                    <Setter Property="ContentTemplate" Value="{StaticResource FilledSlotTemplate}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </ContentControl.Style>
+                                                </ContentControl>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Empty Library Guidance Overlay -->
+                                    <Border Visibility="{Binding HasSounds, Converter={StaticResource InverseBoolToVisibility}}"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="#EA181620"
+                                            BorderBrush="#55F59E0B"
+                                            BorderThickness="1"
+                                            CornerRadius="14"
+                                            Padding="32,26"
+                                            MaxWidth="420">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Border Width="48"
+                                                    Height="48"
+                                                    CornerRadius="12"
+                                                    Background="{StaticResource AccentMutedBrush}"
+                                                    HorizontalAlignment="Center"
+                                                    Margin="0,0,0,14">
+                                                <Path Data="M9,18 V5 L21,3 V16 M9,18 A3,3 0 1,1 6,15 A3,3 0 0,1 9,18 Z M21,16 A3,3 0 1,1 18,13 A3,3 0 0,1 21,16 Z"
+                                                      Stroke="{StaticResource AccentHoverBrush}"
+                                                      StrokeThickness="1.8"
+                                                      Width="22"
+                                                      Height="22"
+                                                      Stretch="Uniform" />
+                                            </Border>
+                                            <TextBlock Text="Belum ada sound di Sunboard"
+                                                       Style="{StaticResource SectionTitleTextStyle}"
+                                                       HorizontalAlignment="Center" />
+                                            <TextBlock Text="Impor file audio WAV, MP3, atau OGG Vorbis untuk mengisi grid 4×3 dan memicu suara dengan klik atau shortcut numpad."
+                                                       Style="{StaticResource BodyTextStyle}"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,8,0,18" />
+                                            <Button Content="+ Import Sounds"
+                                                    Command="{Binding ImportSoundsCommand}"
+                                                    Style="{StaticResource PrimaryButtonStyle}"
+                                                    HorizontalAlignment="Center"
+                                                    Padding="18,9" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- No search results overlay -->
+                                    <Border HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="#EA181620"
+                                            BorderBrush="{StaticResource BorderDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            Padding="28,22">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding HasSounds}" Value="True" />
+                                                            <Condition Binding="{Binding HasFilteredSounds}" Value="False" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="Tidak ada sound yang cocok dengan pencarian."
+                                                       Style="{StaticResource SectionTitleTextStyle}"
+                                                       HorizontalAlignment="Center" />
+                                            <Button Content="Reset Search"
+                                                    Command="{Binding ClearSearchCommand}"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    HorizontalAlignment="Center"
+                                                    Margin="0,12,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Pagination Bar -->
+                                <Grid Grid.Row="2" Margin="6,8,6,0">
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <Button Content="‹"
+                                                Command="{Binding PreviousPageCommand}"
+                                                Style="{StaticResource PaginationButtonStyle}"
+                                                ToolTip="Previous page" />
+
+                                        <ItemsControl ItemsSource="{Binding PageDots}" Margin="12,0" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Command="{Binding SelectPageCommand}"
+                                                            CommandParameter="{Binding PageNumber}"
+                                                            Cursor="Hand"
+                                                            Margin="4,0"
+                                                            ToolTip="{Binding PageNumber, StringFormat='Page {0}'}">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource BorderDefaultBrush}" />
+                                                                <ControlTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                        <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                                        <Setter TargetName="Dot" Property="Width" Value="10" />
+                                                                        <Setter TargetName="Dot" Property="Height" Value="10" />
+                                                                    </DataTrigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Button Content="›"
+                                                Command="{Binding NextPageCommand}"
+                                                Style="{StaticResource PaginationButtonStyle}"
+                                                ToolTip="Next page" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding PageSummaryText}"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+
+                            <!-- Right: Dedicated Sound Inspector -->
+                            <controls:SoundInspectorPanel Grid.Column="1" Margin="14,5,0,0" />
+                        </Grid>
+
+                        <!-- 2. LIBRARY SECTION -->
+                        <Grid Visibility="{Binding IsLibraryVisible, Converter={StaticResource BoolToVisibility}}"
+                              Margin="2,4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <TextBlock Text="Daftar file audio yang terdaftar di Sunboard. Menghapus item tidak menghapus file asli di disk."
+                                           Style="{StaticResource BodyTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Button Content="Verify Files"
+                                        Command="{Binding RefreshLibraryCommand}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        HorizontalAlignment="Right" />
+                            </Grid>
+
+                            <!-- Categories Management Bar -->
+                            <Border Grid.Row="1"
+                                    Background="{StaticResource BgSurfaceBrush}"
+                                    BorderBrush="{StaticResource BorderDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,9"
+                                    Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0"
+                                               Text="Categories:"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding ManagedCategories}" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource BgControlBrush}"
+                                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="5"
+                                                        Padding="8,3"
+                                                        Margin="0,2,6,2">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="11.5"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                                   VerticalAlignment="Center" />
+                                                        <Button Content="×"
+                                                                Command="{Binding DataContext.DeleteCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding Id}"
+                                                                Style="{StaticResource GhostIconButtonStyle}"
+                                                                Padding="4,0"
+                                                                Margin="5,0,0,0"
+                                                                FontSize="12"
+                                                                ToolTip="Delete category" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBox Grid.Column="2"
+                                             Text="{Binding NewCategoryName, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             Padding="8,4"
+                                             Margin="10,0,6,0"
+                                             ToolTip="New category name" />
+                                    <Button Grid.Column="3"
+                                            Content="+ Add Category"
+                                            Command="{Binding AddCategoryCommand}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="10,5" />
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding FilteredSounds}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource BgSurfaceBrush}"
+                                                    BorderBrush="{StaticResource BorderDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="14,10"
+                                                    Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="6" />
+                                                        <ColumnDefinition Width="34" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                        <ColumnDefinition Width="70" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0"
+                                                            CornerRadius="3"
+                                                            Background="{Binding TileColor, Converter={StaticResource HexToBrush}}"
+                                                            Margin="0,2,0,2" />
+
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Icon}"
+                                                               FontSize="18"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Margin="6,0,0,0" />
+
+                                                    <StackPanel Grid.Column="2" Margin="10,0,12,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   Style="{StaticResource CardTitleTextStyle}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding FilePath}"
+                                                                   Style="{StaticResource CaptionTextStyle}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Margin="0,2,0,0" />
+                                                    </StackPanel>
+
+                                                    <TextBlock Grid.Column="3"
+                                                               Text="{Binding LibraryStatusText}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource PlayingBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsFileMissing}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#FCA5A5" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+
+                                                    <TextBlock Grid.Column="4"
+                                                               Text="{Binding VolumePercentText}"
+                                                               Style="{StaticResource BodyTextStyle}"
+                                                               VerticalAlignment="Center" />
+
+                                                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Content="Play"
+                                                                Command="{Binding PlayCommand}"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Margin="0,0,6,0" />
+                                                        <Button Content="Copy"
+                                                                Command="{Binding CopyToLibraryCommand}"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                ToolTip="Copy file into Sunboard Library folder"
+                                                                Margin="0,0,6,0" />
+                                                        <Button Content="Relink"
+                                                                Command="{Binding RelinkCommand}"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Margin="0,0,6,0" />
+                                                        <Button Content="Remove"
+                                                                Command="{Binding RemoveCommand}"
+                                                                Style="{StaticResource DangerButtonStyle}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- 3. SETTINGS SECTION -->
+                        <ScrollViewer Visibility="{Binding IsSettingsVisible, Converter={StaticResource BoolToVisibility}}"
+                                      VerticalScrollBarVisibility="Auto"
+                                      Padding="0,4,10,4">
+                            <StackPanel MaxWidth="960" HorizontalAlignment="Stretch">
+                                <!-- Audio Output & Dual Routing (Phase 4) -->
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="Audio Output &amp; Dual Routing"
+                                                           Style="{StaticResource SectionTitleTextStyle}" />
+                                                <TextBlock Text="Pilih speaker/headset utama dan perangkat virtual audio (mis. VB-CABLE) untuk dikirim bersamaan."
+                                                           Style="{StaticResource CaptionTextStyle}"
+                                                           Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <Button Content="Refresh Devices"
+                                                    Command="{Binding RefreshAudioDevicesCommand}"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <!-- Routing Mode -->
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210" />
+                                                <ColumnDefinition Width="320" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="Output routing mode"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                            <ComboBox Grid.Column="1"
+                                                      Style="{StaticResource DarkComboBoxStyle}"
+                                                      ItemsSource="{Binding OutputRoutingModes}"
+                                                      DisplayMemberPath="Label"
+                                                      SelectedValuePath="Value"
+                                                      SelectedValue="{Binding OutputRoutingMode, Mode=TwoWay}"
+                                                      Margin="12,0,0,0" />
+                                        </Grid>
+
+                                        <!-- Main Output Device -->
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210" />
+                                                <ColumnDefinition Width="320" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Main output"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="Speaker atau headset Anda"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1"
+                                                      Style="{StaticResource DarkComboBoxStyle}"
+                                                      ItemsSource="{Binding PrimaryOutputDevices}"
+                                                      DisplayMemberPath="DisplayName"
+                                                      SelectedValuePath="SelectionKey"
+                                                      SelectedValue="{Binding SelectedPrimarySelectionKey, Mode=TwoWay}"
+                                                      Margin="12,0,0,0" />
+                                        </Grid>
+
+                                        <!-- Secondary Output Device -->
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210" />
+                                                <ColumnDefinition Width="320" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Secondary output"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="Virtual audio device (mis. CABLE Input)"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1"
+                                                      Style="{StaticResource DarkComboBoxStyle}"
+                                                      ItemsSource="{Binding SecondaryOutputDevices}"
+                                                      DisplayMemberPath="DisplayName"
+                                                      SelectedValuePath="SelectionKey"
+                                                      SelectedValue="{Binding SelectedSecondarySelectionKey, Mode=TwoWay}"
+                                                      Margin="12,0,0,0" />
+                                        </Grid>
+
+                                        <!-- Endpoint Health Status -->
+                                        <Border CornerRadius="6" BorderThickness="1" Padding="11,8" Margin="0,0,0,12">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource PlayingBgBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource PlayingBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasOutputWarning}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource WarningBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding OutputHealthSummaryText}"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </Border>
+
+                                        <!-- Virtual Cable Routing Guide -->
+                                        <Border Background="{StaticResource BgControlBrush}"
+                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="12,9">
+                                            <StackPanel>
+                                                <TextBlock Text="Virtual Audio Device Routing (VB-CABLE)"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           Margin="0,0,0,4" />
+                                                <TextBlock Text="Sunboard tidak membuat driver virtual sendiri. Untuk mengirim suara ke Discord/game/meeting: (1) Pasang VB-CABLE terpisah, (2) Pilih endpoint playback virtual (mis. CABLE Input) sebagai Secondary Output dan aktifkan mode Both, (3) Pilih endpoint recording virtual (CABLE Output) sebagai microphone di Discord/aplikasi tujuan, (4) Uji volume, dan (5) Hindari mengarahkan microphone monitoring kembali ke input yang sama agar tidak terjadi feedback loop. Catatan: latency antar dua endpoint fisik/virtual dapat sedikit berbeda."
+                                                           Style="{StaticResource CaptionTextStyle}"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="Audio &amp; Playback"
+                                                   Style="{StaticResource SectionTitleTextStyle}"
+                                                   Margin="0,0,0,6" />
+                                        <TextBlock Text="Format didukung: WAV, MP3, OGG Vorbis. Sunboard tidak mengubah Default Windows Audio Device secara otomatis."
+                                                   Style="{StaticResource BodyTextStyle}"
+                                                   Margin="0,0,0,14" />
+
+                                        <!-- Max Simultaneous Voices -->
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210" />
+                                                <ColumnDefinition Width="220" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Max simultaneous voices"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="Batas suara yang berbunyi bersamaan"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </StackPanel>
+                                            <Slider Grid.Column="1"
+                                                    Style="{StaticResource DarkSliderStyle}"
+                                                    Minimum="1"
+                                                    Maximum="32"
+                                                    TickFrequency="1"
+                                                    IsSnapToTickEnabled="True"
+                                                    Value="{Binding MaxSimultaneousVoices, Mode=TwoWay}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="12,0" />
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding MaxSimultaneousVoicesText}"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource AccentHoverBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <!-- Voice Limit Policy -->
+                                        <Grid Margin="0,0,0,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210" />
+                                                <ColumnDefinition Width="220" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="When voice limit reached"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="Kebijakan saat batas voice tercapai"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1"
+                                                      Style="{StaticResource DarkComboBoxStyle}"
+                                                      ItemsSource="{Binding VoiceLimitPolicies}"
+                                                      DisplayMemberPath="Label"
+                                                      SelectedValuePath="Value"
+                                                      SelectedValue="{Binding VoiceLimitPolicy, Mode=TwoWay}"
+                                                      Margin="12,0,0,0"
+                                                      VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <!-- Bounded Decoded Audio Cache -->
+                                        <Border Background="{StaticResource BgControlBrush}"
+                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="12,9">
+                                            <Grid>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Decoded audio cache (LRU bounded, file &gt; 8 MB streamed)"
+                                                               FontSize="12.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding AudioCacheSummaryText}"
+                                                               Style="{StaticResource CaptionTextStyle}"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <Button Content="Clear Cache"
+                                                        Command="{Binding ClearAudioCacheCommand}"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- System Tray & Windows Startup (Phase 5) -->
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="System Tray &amp; Startup"
+                                                   Style="{StaticResource SectionTitleTextStyle}"
+                                                   Margin="0,0,0,8" />
+                                        <CheckBox Content="Minimize window to system tray"
+                                                  IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="0,0,0,8" />
+                                        <CheckBox Content="Close button (X) minimizes to tray instead of exiting"
+                                                  IsChecked="{Binding CloseToTray, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="0,0,0,10" />
+                                        <CheckBox Content="Start Sunboard automatically when signing in to Windows (per-user Startup folder)"
+                                                  IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="0,0,0,8" />
+                                        <CheckBox Content="Start minimized to system tray on Windows startup"
+                                                  IsChecked="{Binding StartMinimizedToTray, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="24,0,0,10" />
+                                        <TextBlock Text="{Binding StartupShortcutPath, StringFormat='Startup shortcut: {0}'}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Library, Data & Logs (Phase 6) -->
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="Library, Local Data &amp; Logs"
+                                                   Style="{StaticResource SectionTitleTextStyle}"
+                                                   Margin="0,0,0,8" />
+                                        <CheckBox Content="Copy imported sounds into Sunboard Library folder (source files remain untouched)"
+                                                  IsChecked="{Binding CopyImportedSoundsToLibrary, Mode=TwoWay}"
+                                                  Style="{StaticResource DarkCheckBoxStyle}"
+                                                  Margin="0,0,0,10" />
+                                        <TextBlock Text="{Binding LibraryDirectoryPath, StringFormat='Library Folder: {0}'}"
+                                                   Style="{StaticResource BodyTextStyle}"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding SettingsFilePath, StringFormat='Settings JSON: {0}'}"
+                                                   Style="{StaticResource BodyTextStyle}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LogDirectoryPath, StringFormat='Logs Directory: {0}'}"
+                                                   Style="{StaticResource BodyTextStyle}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,0,12" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Open Library Folder"
+                                                    Command="{Binding OpenLibraryFolderCommand}"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Margin="0,0,8,0" />
+                                            <Button Content="Open AppData Folder"
+                                                    Command="{Binding OpenSettingsFolderCommand}"
+                                                    Style="{StaticResource SecondaryButtonStyle}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18"
+                                        Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <TextBlock Text="Global Keyboard Shortcuts"
+                                                           Style="{StaticResource SectionTitleTextStyle}" />
+                                                <TextBlock Text="{Binding ShortcutStatusText}"
+                                                           Style="{StaticResource CaptionTextStyle}"
+                                                           Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Content="Reset Defaults"
+                                                        Command="{Binding ResetDefaultShortcutsCommand}"
+                                                        Style="{StaticResource SecondaryButtonStyle}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                            <CheckBox Content="Enable global keyboard shortcuts"
+                                                      IsChecked="{Binding GlobalShortcutsEnabled, Mode=TwoWay}"
+                                                      Style="{StaticResource DarkCheckBoxStyle}"
+                                                      Margin="0,0,20,0" />
+                                            <CheckBox Content="Pause shortcuts temporarily (for typing)"
+                                                      IsChecked="{Binding IsShortcutsPaused, Mode=TwoWay}"
+                                                      IsEnabled="{Binding GlobalShortcutsEnabled}"
+                                                      Style="{StaticResource DarkCheckBoxStyle}" />
+                                        </StackPanel>
+
+                                        <ItemsControl ItemsSource="{Binding GlobalShortcutBindings}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource BgControlBrush}"
+                                                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="6"
+                                                            Padding="12,8"
+                                                            Margin="0,0,0,6">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <CheckBox Grid.Column="0"
+                                                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                                      Style="{StaticResource DarkCheckBoxStyle}"
+                                                                      VerticalAlignment="Center" />
+
+                                                            <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding ActionLabel}"
+                                                                           FontSize="13"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding TargetDescription}"
+                                                                           Style="{StaticResource CaptionTextStyle}" />
+                                                            </StackPanel>
+
+                                                            <Border Grid.Column="2"
+                                                                    Background="{StaticResource BgSurfaceBrush}"
+                                                                    BorderBrush="{StaticResource BorderDefaultBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="5"
+                                                                    Padding="9,4"
+                                                                    Margin="0,0,10,0"
+                                                                    VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding DisplayText}"
+                                                                           FontSize="12"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{StaticResource AccentHoverBrush}" />
+                                                            </Border>
+
+                                                            <Button Grid.Column="3"
+                                                                    Content="Change..."
+                                                                    Command="{Binding EditCommand}"
+                                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                                    Padding="10,4" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{StaticResource BgSurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="18">
+                                    <StackPanel>
+                                        <TextBlock Text="About Sunboard"
+                                                   Style="{StaticResource SectionTitleTextStyle}"
+                                                   Margin="0,0,0,8" />
+                                        <TextBlock Text="{Binding AppVersion, StringFormat='Sunboard {0} — Native Windows Desktop Soundboard (.NET 10 / WPF)'}"
+                                                   Style="{StaticResource BodyTextStyle}" />
+                                        <TextBlock Text="Offline-first, tanpa telemetry, tanpa koneksi internet, dan tanpa mengubah perangkat audio default Windows Anda."
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ROW 5: STATUS BAR -->
+                    <Border Grid.Row="5"
+                            Background="{StaticResource BgSidebarBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="18,7">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding SoundsCountText}"
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Text="  •  " Style="{StaticResource CaptionTextStyle}" />
+                                <TextBlock Text="{Binding ActivePlaybackText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasActivePlayback}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource PlayingBrush}" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding OutputModeText}" Style="{StaticResource CaptionTextStyle}" />
+                                <TextBlock Text="  •  " Style="{StaticResource CaptionTextStyle}" />
+                                <TextBlock Text="{Binding ShortcutStatusText}" Style="{StaticResource CaptionTextStyle}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

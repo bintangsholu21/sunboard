@@ -1,0 +1,293 @@
+<UserControl x:Class="Sunboard.Views.Controls.SoundTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Margin="5"
+             MinHeight="128">
+
+    <Border x:Name="CardBorder"
+            BorderThickness="1.5"
+            CornerRadius="12">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Background" Value="{Binding TileColor, Converter={StaticResource HexToPadGradient}}" />
+                <Setter Property="BorderBrush" Value="{Binding TileColor, Converter={StaticResource HexToBorderBrush}}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="BorderBrush" Value="{Binding TileColor, Converter={StaticResource HexToBrush}}" />
+                        <Setter Property="BorderThickness" Value="2" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                        <Setter Property="BorderBrush" Value="{Binding TileColor, Converter={StaticResource HexToBrush}}" />
+                        <Setter Property="BorderThickness" Value="2.5" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsFileMissing}" Value="True">
+                        <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+
+        <Border.ContextMenu>
+            <ContextMenu Style="{StaticResource DarkContextMenuStyle}">
+                <MenuItem Header="Play" Command="{Binding PlayCommand}" />
+                <MenuItem Header="Stop" Command="{Binding StopCommand}" />
+                <MenuItem Header="Edit in Inspector" Command="{Binding SelectCommand}" />
+                <Separator Background="{StaticResource BorderDefaultBrush}" Margin="4,3" />
+                <MenuItem Header="Assign Shortcut..." Command="{Binding AssignShortcutCommand}" />
+                <MenuItem Header="Clear Shortcut" Command="{Binding ClearShortcutCommand}" />
+                <Separator Background="{StaticResource BorderDefaultBrush}" Margin="4,3" />
+                <MenuItem Header="Replace Sound..." Command="{Binding RelinkCommand}" />
+                <MenuItem Header="Copy to Sunboard Library" Command="{Binding CopyToLibraryCommand}" />
+                <MenuItem Header="Open File Location" Command="{Binding RevealInExplorerCommand}" />
+                <Separator Background="{StaticResource BorderDefaultBrush}" Margin="4,3" />
+                <MenuItem Header="Remove from Sunboard" Command="{Binding RemoveCommand}" />
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <Grid>
+            <!-- Vector inner accent rim when selected or playing (zero DropShadowEffect shader overhead) -->
+            <Border CornerRadius="10"
+                    IsHitTestVisible="False"
+                    BorderThickness="1"
+                    Margin="1"
+                    BorderBrush="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Opacity" Value="0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Opacity" Value="0.32" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                <Setter Property="Opacity" Value="0.65" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+
+            <!-- Subtle warm bottom-right solar glow inside pad -->
+            <Border CornerRadius="10.5" IsHitTestVisible="False" Opacity="0.18">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.75,1.0" GradientOrigin="0.75,1.0" RadiusX="0.85" RadiusY="0.65">
+                        <GradientStop Color="{Binding TileColor, Converter={StaticResource HexToColor}}" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- Main clickable pad surface -->
+            <Button Command="{Binding PlayCommand}"
+                    AutomationProperties.Name="{Binding Name}"
+                    Cursor="Hand"
+                    Background="Transparent"
+                    Foreground="{StaticResource TextPrimaryBrush}"
+                    BorderThickness="0"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    FocusVisualStyle="{StaticResource DarkFocusVisual}"
+                    ToolTip="{Binding FilePath}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PadSurface"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10.5"
+                                Padding="10,7">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PadSurface" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="PadSurface" Property="Background" Value="#22FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+
+                <Grid>
+                    <!-- Top-left duration or missing indicator badge -->
+                    <Border Background="#700B0A0F"
+                            CornerRadius="4"
+                            Padding="6,2"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Margin="1,1,0,0">
+                        <TextBlock Text="{Binding DurationOrFormatText}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#E2DCEB" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFileMissing}" Value="True">
+                                            <Setter Property="Foreground" Value="#FCA5A5" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+
+                    <!-- Centered Icon + Name + Shortcut Pill -->
+                    <StackPanel VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Margin="4,10,4,2">
+                        <TextBlock Text="{Binding Icon}"
+                                   FontFamily="Segoe UI Emoji, Segoe UI"
+                                   FontSize="28"
+                                   Foreground="{Binding TileColor, Converter={StaticResource HexToBrush}}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding Name}"
+                                   FontFamily="{StaticResource AppFontFamily}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextWrapping="Wrap"
+                                   MaxHeight="32"
+                                   HorizontalAlignment="Center" />
+
+                        <!-- Centered Shortcut Pill -->
+                        <Border HorizontalAlignment="Center"
+                                Margin="0,4,0,0"
+                                Background="#B80B0A0F"
+                                BorderBrush="#36FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="8,1.5"
+                                Visibility="{Binding HasShortcut, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding ShortcutText}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasCustomShortcut}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Bottom 13-Bar Animated Playing Waveform Equalizer (instantiated only while IsPlaying is True) -->
+                    <ContentControl VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Center"
+                                    Height="16"
+                                    Margin="0,0,0,0">
+                        <ContentControl.Resources>
+                            <DataTemplate x:Key="PlayingWaveformTemplate">
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom">
+                                    <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.4" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S1"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.3" To="1.0" Duration="0:0:0.28" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S1" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="12" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.8" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S2"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1.0" To="0.3" Duration="0:0:0.24" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S2" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="10" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.5" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S3"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.4" To="1.0" Duration="0:0:0.32" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S3" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="15" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.9" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S4"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.95" To="0.35" Duration="0:0:0.21" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S4" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="12" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.6" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S5"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.3" To="1.0" Duration="0:0:0.29" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S5" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.8" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S6"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1.0" To="0.4" Duration="0:0:0.25" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S6" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.5" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S7"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.35" To="1.0" Duration="0:0:0.31" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S7" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="15" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.85" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S8"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.95" To="0.3" Duration="0:0:0.23" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S8" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.5" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S9"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.35" To="0.95" Duration="0:0:0.27" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S9" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.7" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S10"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.9" To="0.3" Duration="0:0:0.26" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S10" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="10" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.45" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S11"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.4" To="1.0" Duration="0:0:0.33" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S11" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="12" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.75" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S12"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.95" To="0.35" Duration="0:0:0.24" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S12" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Margin="2,0" RenderTransformOrigin="0.5,1" Fill="{Binding TileColor, Converter={StaticResource HexToBrush}}">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.4" /></Rectangle.RenderTransform>
+                                        <Rectangle.Style><Style TargetType="Rectangle"><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><DataTrigger.EnterActions><BeginStoryboard x:Name="S13"><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.3" To="0.95" Duration="0:0:0.30" AutoReverse="True" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="S13" /></DataTrigger.ExitActions></DataTrigger></Style.Triggers></Style></Rectangle.Style>
+                                    </Rectangle>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.Resources>
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Content" Value="{x:Null}" />
+                                <Setter Property="ContentTemplate" Value="{x:Null}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Content" Value="{Binding}" />
+                                        <Setter Property="ContentTemplate" Value="{StaticResource PlayingWaveformTemplate}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                </Grid>
+            </Button>
+
+            <!-- Sibling top-right micro actions (isolated from Play click) -->
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,7,7,0">
+                <Button Command="{Binding StopCommand}"
+                        Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibility}}"
+                        Style="{StaticResource GhostIconButtonStyle}"
+                        ToolTip="Stop sound"
+                        Padding="5,3"
+                        Margin="0,0,2,0">
+                    <Rectangle Width="8" Height="8" Fill="#FCA5A5" RadiusX="1.5" RadiusY="1.5" />
+                </Button>
+
+                <Button Command="{Binding SelectCommand}"
+                        Style="{StaticResource GhostIconButtonStyle}"
+                        ToolTip="Edit in Inspector"
+                        Padding="5,3">
+                    <Path Data="M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 L3,17.25 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 L20.71,7.04 Z"
+                          Fill="{StaticResource TextSecondaryBrush}"
+                          Width="10"
+                          Height="10"
+                          Stretch="Uniform" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

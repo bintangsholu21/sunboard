@@ -1,0 +1,20 @@
+# Build outputs
+bin/
+obj/
+publish/
+TestResults/
+*.log
+*_wpftmp.csproj
+
+# Visual Studio / Rider / IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db

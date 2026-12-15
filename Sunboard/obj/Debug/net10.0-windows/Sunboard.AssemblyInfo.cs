@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Sunboard")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a3fa7bc5ccd81fa61ca7f63d0dfcb61228dae7c3")]
 [assembly: System.Reflection.AssemblyProductAttribute("Sunboard")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Sunboard")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
